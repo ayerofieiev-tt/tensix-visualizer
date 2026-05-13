@@ -1,0 +1,435 @@
+{
+  "chip": "Blackhole",
+  "tt_version": 1,
+  "scope": "Functional units of one Tensix engine (one per T-tile). State lives in TensixState in src/sim.h:417-503.",
+  "pipes": [
+    {
+      "id": 0,
+      "name": "UNPACK",
+      "thread": 0,
+      "driving_riscv": "TRISC0",
+      "fifo_depth": 512,
+      "role": "Reads tiles from L1 (SRAM) and writes them into the SrcA/SrcB front-banks. Drives the unpacker0 and unpacker1 datapaths; produces SrcA_valid / SrcB_valid handshakes that unblock the MATH pipe.",
+      "key_instructions": [
+        "UNPACR",
+        "UNPACR_NOP",
+        "SETADC",
+        "SETADCXY",
+        "SETADCZW",
+        "INCADCXY",
+        "INCADCZW",
+        "ADDRCRXY",
+        "ADDRCRZW",
+        "SETDVALID",
+        "SEMINIT",
+        "SEMPOST",
+        "SEMGET",
+        "SEMWAIT",
+        "STALLWAIT"
+      ],
+      "source_refs": [
+        "src/sim.h:421-423",
+        "src/tensix.cpp:2443-2772 (UNPACR)",
+        "src/tensix.cpp:2773-2838 (UNPACR_NOP)",
+        "src/riscv_impl.h:1138-1145 (riscv_id->pipe mapping)"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "MATH",
+      "thread": 1,
+      "driving_riscv": "TRISC1",
+      "fifo_depth": 512,
+      "role": "The compute pipe. Drives the FPU matrix engine (MVMUL/ELW*/GMPOOL/GAPOOL/MOV*) and the SFPU vector engine (SFP*). Consumes SrcA/SrcB bank-pairs that UNPACK has marked valid; writes results into the Dst tile array.",
+      "key_instructions": [
+        "MVMUL",
+        "ELWADD",
+        "ELWMUL",
+        "ELWSUB",
+        "GMPOOL",
+        "GAPOOL",
+        "MOVA2D",
+        "MOVB2A",
+        "MOVB2D",
+        "MOVD2A",
+        "MOVD2B",
+        "TRNSPSRCB",
+        "ZEROACC",
+        "ZEROSRC",
+        "CLEARDVALID",
+        "GATESRCRST",
+        "SETRWC",
+        "INCRWC",
+        "SFPLOAD",
+        "SFPLOADI",
+        "SFPSTORE",
+        "SFPMUL",
+        "SFPADD",
+        "SFPMAD",
+        "SFPMULI",
+        "SFPADDI",
+        "SFPIADD",
+        "SFPEXEXP",
+        "SFPEXMAN",
+        "SFPSETEXP",
+        "SFPSETMAN",
+        "SFPSETSGN",
+        "SFPLUT",
+        "SFPLUTFP32",
+        "SFPLE",
+        "SFPGT",
+        "SFPMUL24",
+        "SFPARECIP",
+        "SFPSHFT",
+        "SFPSHFT2",
+        "SFPSETCC",
+        "SFPCOMPC",
+        "SFPENCC",
+        "SFPPUSHC",
+        "SFPPOPC",
+        "SFPMOV",
+        "SFPABS",
+        "SFPAND",
+        "SFPOR",
+        "SFPXOR",
+        "SFPNOT",
+        "SFPLZ",
+        "SFPCAST",
+        "SFPSWAP",
+        "SFPTRANSP",
+        "SFPDIVP2",
+        "SFP_STOCH_RND",
+        "SFPCONFIG",
+        "SFPLOADMACRO",
+        "ATGETM",
+        "ATRELM",
+        "SEMINIT",
+        "SEMPOST",
+        "SEMGET",
+        "SEMWAIT",
+        "STALLWAIT"
+      ],
+      "source_refs": [
+        "src/sim.h:421-423,446-454",
+        "src/tensix.cpp:1410-1550 (matmul_op + MVMUL)",
+        "src/tensix.cpp:1693 (GMPOOL)",
+        "src/tensix.cpp:3140-3360 (SFPLOAD/SFPLOADI/SFPSTORE/SFPLUT)",
+        "src/tensix.cpp:3794-3886 (SFPMAD/SFPADD/SFPMUL)"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "PACK",
+      "thread": 2,
+      "driving_riscv": "TRISC2",
+      "fifo_depth": 512,
+      "role": "Reads Dst tile rows and writes packed tiles back to L1. Owns the packer datapath, packer destination address registers, and the L1-accumulate hardware path used by half-sync kernels.",
+      "key_instructions": [
+        "PACR",
+        "PACR_SETREG",
+        "SETADC",
+        "SETADCXY",
+        "SETADCZW",
+        "INCADCXY",
+        "INCADCZW",
+        "ADDRCRXY",
+        "ADDRCRZW",
+        "SETDVALID",
+        "SEMINIT",
+        "SEMPOST",
+        "SEMGET",
+        "SEMWAIT",
+        "STALLWAIT"
+      ],
+      "source_refs": [
+        "src/sim.h:421-423,471-473",
+        "src/tensix.cpp:1963 (PACR)",
+        "src/tensix.cpp:1921-1955 (pack_l1_acc_fp32/bf16)"
+      ]
+    }
+  ],
+  "pipe_dispatch": {
+    "trisc_to_pipe_mapping_rule": "pipe = riscv_id - RV32_ID_TRISC0 (so TRISC0->pipe 0, TRISC1->pipe 1, TRISC2->pipe 2). BRISC writes via an MMIO aperture that always targets pipe 0 with bypass_mop_expander=1.",
+    "fifo_full_threshold": 52,
+    "fifo_full_note": "tensix_can_push_inst() reports full when occupancy > 52 entries (out of 512). One entry is always kept empty so wr==rd means empty.",
+    "execution_model": "libttsim_clock() round-robins active pipes; each step dequeues one instruction from a pipe and calls tensix_decode_and_execute(); if it returns false (e.g. stalled on SrcA/SrcB/sem/mutex) the rd_ptr is not advanced.",
+    "source_refs": [
+      "src/riscv_impl.h:1130-1153",
+      "src/tile.cpp:1290-1293",
+      "src/tensix.cpp:35-46 (push_inst_fifo)",
+      "src/tensix.cpp:174-180 (can_push_inst)",
+      "src/libttsim.cpp:367-380"
+    ]
+  },
+  "fpu": {
+    "src_a": {
+      "banks": 2,
+      "rows": 64,
+      "cells_per_row": 16,
+      "bits_per_cell_real": 19,
+      "storage_word_bits": 32,
+      "storage_note": "Held as uint32_t but only the top 19 bits are meaningful: low 13 bits MUST stay zero. Sign bit is bit 18, exponent bits[17:10], mantissa bits[9:0] (10-bit mantissa).",
+      "valid_bitmask_field": "src_a_valid (one bit per bank)",
+      "bank_ownership_fields": ["src_a_unpack_bank", "src_a_matrix_bank"],
+      "per_bank_format_field": "src_a_format[2]"
+    },
+    "src_b": {
+      "banks": 2,
+      "rows": 64,
+      "cells_per_row": 16,
+      "bits_per_cell_real": 19,
+      "storage_word_bits": 32,
+      "valid_bitmask_field": "src_b_valid (one bit per bank)",
+      "bank_ownership_fields": ["src_b_unpack_bank", "src_b_matrix_bank"],
+      "per_bank_format_field": "src_b_format[2]"
+    },
+    "dst": {
+      "rows": 1024,
+      "cells_per_row": 16,
+      "bits_per_cell_storage": 16,
+      "addressable_modes": {
+        "16b": "two 16-bit tiles share one logical row pair (fp16 / bf16 / fp16a accumulation).",
+        "32b": "two physical 16-bit rows are paired to form one fp32 / int32 row, governed by dst_32bit_addr_en."
+      },
+      "tiles_in_16b_mode": 16,
+      "tiles_in_32b_mode": 8,
+      "tile_rows": 64,
+      "per_row_valid_flag": "dst_row_valid[1024] (bool per row)",
+      "rwc_counters_per_pipe": ["dst_rwc", "dst_rwc_cr"]
+    },
+    "double_buffering": "SrcA and SrcB are doubled banks. UNPACK writes the bank pointed at by src_*_unpack_bank while MATH reads the bank pointed at by src_*_matrix_bank. SETDVALID and CLEARDVALID flip the unpack/matrix bank pointers; the valid bitmask gates MVMUL/ELW* execution.",
+    "fidelity": {
+      "field": "fidelity[TENSIX_INST_PIPES]",
+      "width_bits": 2,
+      "phases": 4,
+      "behavior": "fidelity_phase bit 0 selects upper vs lower 5 bits of the SrcA 11-bit mantissa; bit 1 selects upper vs lower of the SrcB mantissa. fpu_exp_prod_adj subtracts 5/7 per bit. Phase auto-advances on each matmul when the ADDR_MOD_DST sec's FidelityIncr is set.",
+      "level_naming_in_source": "Numeric 0..3 only; LLK toolchain names (LoFi / HiFi2 / HiFi3 / HiFi4) are not encoded in the simulator."
+    },
+    "bias": {
+      "field": "bias[TENSIX_INST_PIPES]",
+      "behavior_bh": "Unused on BH: tensix_execute matmul/SFPU paths verify bias == 0. Field is kept for cross-version uniformity.",
+      "behavior_wh": "On WH only, doubles the address-mode set (adds 4 to addr_mode index)."
+    },
+    "fma_model": "fma_model_bh in src/fma.cpp:102-189. Flushes denormals (input and output), realigns p_m to z_m before align/add (32-bit r_m), round-to-nearest-even, IEEE NaN handling but with denormal flushing.",
+    "matrix_op_examples": [
+      "MVMUL: 16-wide dot products on src_a[col][0..15] * src_b[row][0..15], accumulate into dst[row+0..7][col]. 8 rows x 16 cols per instruction.",
+      "GAPOOL: same as MVMUL but only 4 dst rows (used for average pool / reduction).",
+      "GMPOOL: max pool (elementwise compare).",
+      "ELWADD/ELWMUL/ELWSUB: pointwise on 16-cell row, 8 dst rows.",
+      "MOVA2D / MOVB2A / MOVD2A / MOVD2B / MOVB2D: register file shuffles between SrcA, SrcB, Dst.",
+      "TRNSPSRCB: in-place transpose inside SrcB."
+    ]
+  },
+  "sfpu": {
+    "lregs": {
+      "field": "l_regs[16][32]",
+      "count_storage": 16,
+      "count_general_purpose": 8,
+      "lanes": 32,
+      "bits_per_lane": 32,
+      "indices_4_to_7_note": "Holders for LUT constants; SFPLOAD/SFPSTORE allow indices up to 11 to address constant LRegs but only indices < 8 are writable.",
+      "init_constants_from_tensix_init": {
+        "l_regs[8]": "0x3F56594B broadcast to all 32 lanes (a LUT coefficient, fp32 ~0.8372)",
+        "l_regs[10]": "0x3F800000 broadcast (1.0f)",
+        "l_regs[15]": "lane << 1 per lane (idx_stride2: 0,2,4,...,62)",
+        "l_regs[11]_note": "set elsewhere (trace spec lists broadcast -1.0); not initialized in tensix_init",
+        "source": "src/tensix.cpp:19-33"
+      },
+      "lane_config_field": "lane_config (uint32_t)",
+      "prng_state_field": "prng_state[32] (one PRNG per lane, used by SFP_STOCH_RND)"
+    },
+    "cc_lanes": {
+      "cc_field": "cc (uint32_t bitmask: 1 bit per of 32 lanes)",
+      "cc_enable_field": "cc_en (bool)",
+      "cc_stack_depth": 8,
+      "cc_stack_fields": ["cc_stack[8]", "cc_en_stack[8]", "cc_sp"],
+      "behavior": "When cc_en is true, SFP* instructions only mutate lanes where the cc bit is set. SFPSETCC / SFPLE / SFPGT / SFPCOMPC update cc. SFPPUSHC / SFPPOPC push/pop cc and cc_en using cc_sp."
+    },
+    "key_instructions": [
+      "SFPLOAD",
+      "SFPLOADI",
+      "SFPSTORE",
+      "SFPMUL",
+      "SFPADD",
+      "SFPMAD",
+      "SFPMULI",
+      "SFPADDI",
+      "SFPIADD",
+      "SFPDIVP2",
+      "SFPEXEXP",
+      "SFPEXMAN",
+      "SFPSETEXP",
+      "SFPSETMAN",
+      "SFPSETSGN",
+      "SFPLE",
+      "SFPGT",
+      "SFPSETCC",
+      "SFPCOMPC",
+      "SFPENCC",
+      "SFPPUSHC",
+      "SFPPOPC",
+      "SFPMOV",
+      "SFPABS",
+      "SFPAND",
+      "SFPOR",
+      "SFPXOR",
+      "SFPNOT",
+      "SFPLZ",
+      "SFPCAST",
+      "SFPSWAP",
+      "SFPSHFT",
+      "SFPSHFT2",
+      "SFPTRANSP",
+      "SFPLUT",
+      "SFPLUTFP32",
+      "SFPMUL24",
+      "SFPARECIP",
+      "SFP_STOCH_RND",
+      "SFPLOADMACRO",
+      "SFPCONFIG",
+      "SFPNOP"
+    ],
+    "exp_implementation_note": "There is no dedicated 'SFPEXP' opcode. exp() is composed in LLK via SFPLUTFP32 (which uses LRegs 0..7 for piecewise polynomial coefficients keyed off LReg 3) plus SFPMAD/SFPMUL. See src/tensix.cpp:4272-4296.",
+    "lane_mapping_to_dst": "SFPLOAD/SFPSTORE pack 32 lanes into a face: row = (dst_row & ~3) + lane/8, col = 2*(lane&7) + ((dst_row & 2) >> 1). One face = 16x16 cells = 32 lanes x 8 micro-rows.",
+    "good_for": "Activations (GELU, SiLU, exp via LUT), scaling and bias add, softmax denominator (reciprocal via SFPARECIP), reduction (SFPSWAP/SFPTRANSP between lanes), stochastic rounding (PRNG-driven dropout)."
+  },
+  "mop_replay": {
+    "mop_cfg_words": 9,
+    "mop_cfg_layout": {
+      "[0]": "outer_loop_len (mop_type=1) -- 1..16",
+      "[1]": "inner_loop_len (mop_type=1) OR flags (mop_type=0: bit0=use[2], bit1=use[4,5,6])",
+      "[2]": "start_op (mop_type=1) / extra op for zero-mask path (mop_type=0)",
+      "[3]": "end_op0 / main op for zero-mask path (mop_type=0)",
+      "[4]": "end_op1 / aux op 1",
+      "[5]": "loop_op (mop_type=1) / aux op 2",
+      "[6]": "loop_op1 (alternated with loop_op when not NOP) / aux op 3",
+      "[7]": "loop0_last_instr / op for masked-out lanes (mop_type=0)",
+      "[8]": "loop1_last_instr / aux op for masked-out path"
+    },
+    "mop_zmask_hi16": "Upper 16 bits of the 32-bit z-mask used by mop_type=0; the low 16 bits come from the MOP instruction immediate.",
+    "replay_buf_depth": 32,
+    "replay_state_fields": ["replay_buf[pipe][32]", "replay_index[pipe]", "replay_left[pipe]", "replay_execute_while_loading[pipe]"],
+    "replay_modes": {
+      "load": "load_mode=1, len 1..32, start_idx<=28: subsequent instructions stream into replay_buf instead of executing (unless execute_while_loading is set).",
+      "execute": "load_mode=0: push len entries starting at start_idx from replay_buf into the pipe FIFO."
+    },
+    "purpose": "Compress the TRISC instruction stream. A TRISC writes a tiny program (one MOP/REPLAY) and the Tensix front-end expands it into hundreds of micro-ops, freeing the TRISC to walk address counters or fetch the next macro-op. Reduces TRISC fetch/MMIO bandwidth and lets the pipe stay full across the SrcA/SrcB double-buffer flips.",
+    "expansion_flow": "TRISC writes inst at MMIO aperture -> tile_mmio_wr32 -> tensix_push_inst (src/tensix.cpp:182) -> mop_expander (opcode 0x01) or replay_expander (opcode 0x04) -> tensix_push_inst_fifo (per-pipe FIFO) -> later, libttsim_clock dequeues and tensix_decode_and_execute runs the op.",
+    "source_refs": [
+      "src/sim.h:425-430",
+      "src/tensix.cpp:48-91 (replay_expander)",
+      "src/tensix.cpp:92-172 (mop_cfg + mop_expander)",
+      "src/tensix.cpp:182-192 (tensix_push_inst)"
+    ]
+  },
+  "sync": {
+    "semaphores": {
+      "count": 8,
+      "fields": ["sem[8] (uint8_t current value)", "sem_max[8] (uint8_t ceiling)"],
+      "ops": ["SEMINIT (set initial + max)", "SEMPOST (increment, error if == max)", "SEMGET (decrement, error if == 0)", "SEMWAIT (stall while zero, or stall while max)"],
+      "wait_modes": {"1": "wait while zero", "2": "wait while max"},
+      "usage": "Producer-consumer handshake between TRISCs / between TRISCs and host. UNPACK SEMPOSTs when SrcA/SrcB is ready; MATH SEMWAITs before MVMUL; etc.",
+      "source_refs": ["src/sim.h:433-434", "src/tensix.cpp:4503-4560"]
+    },
+    "mutexes": {
+      "count_bh": 5,
+      "count_wh": 8,
+      "field": "mutex[5] on BH, mutex[8] on WH (per sim.h:432 comment 'BH has fewer mutexes than WH')",
+      "encoding": "0 = free; otherwise stores pipe_id + 1 of the owner so we can detect re-acquire by same pipe.",
+      "ops": ["ATGETM (acquire, stall if held)", "ATRELM (release; error if not held by this pipe)"],
+      "notes": [
+        "Mutex index 1 is reserved/invalid on both WH and BH (TTSIM_VERIFY in ATGETM/ATRELM).",
+        "Only mutex 0 is exercised in current tests (mutex_index != 0 is UntestedFunctionality)."
+      ],
+      "source_refs": ["src/sim.h:432", "src/tensix.cpp:4416-4445"]
+    },
+    "cc": {
+      "stack_depth": 8,
+      "fields": ["cc (uint32_t lane mask)", "cc_en (bool)", "cc_stack[8]", "cc_en_stack[8]", "cc_sp"],
+      "init": "cc=0xFFFFFFFF, cc_en=true (tensix_init).",
+      "purpose": "Per-SFPU-lane predicate stack: SFPSETCC/SFPLE/SFPGT update cc; SFPPUSHC saves; SFPPOPC restores; SFPCOMPC inverts; SFPENCC toggles cc_en.",
+      "source_refs": ["src/sim.h:461-465", "src/tensix.cpp:31-32"]
+    },
+    "stallwait": {
+      "field": "no state -- a transient handshake; STALLWAIT stalls the current pipe until masked-in resources (SrcA/SrcB valid bits on BH) are in the requested state.",
+      "bh_wait_bits": {
+        "0x080": "wait until SrcA[matrix_bank] valid",
+        "0x100": "wait until SrcB[matrix_bank] valid",
+        "other": "treated as no-wait (BH simulator masks them off)"
+      },
+      "source_refs": ["src/tensix.cpp:4448-4501"]
+    }
+  },
+  "addr_counters": {
+    "field": "addr_ctrl[TENSIX_INST_PIPES][3]",
+    "engines_per_pipe": 3,
+    "engine_index": {"0": "unpack0", "1": "unpack1", "2": "pack"},
+    "channels_per_engine": 2,
+    "fields_per_channel": ["x", "y", "z", "w"],
+    "shadow_cr": true,
+    "shadow_fields": ["ch0_x_cr", "ch0_y_cr", "ch0_z_cr", "ch0_w_cr", "ch1_x_cr", "ch1_y_cr", "ch1_z_cr", "ch1_w_cr"],
+    "widths": {"x_bits": 18, "y_bits": 13, "z_bits": 8, "w_bits": 8},
+    "ops": ["SETADC (z/w only)", "SETADCXY", "SETADCZW", "SETADCXX", "INCADCXY", "INCADCZW", "ADDRCRXY", "ADDRCRZW"],
+    "purpose": "Stride/iterator machinery used by UNPACR and PACR to walk a tile in L1: ch0 = source address path, ch1 = secondary stride path for haloize/tileize modes.",
+    "source_refs": [
+      "src/sim.h:218-221,398-415",
+      "src/tensix.cpp:2871-3041"
+    ]
+  },
+  "config": {
+    "config_states": 2,
+    "config_state_field": "config[2] (TensixConfigState) -- two banks selected per-pipe by thread[pipe].CFG_STATE_ID_StateID, enabling double-buffered configuration",
+    "thread_state_field": "thread[3] (TensixThreadState) -- one per pipe; holds THREAD_CFG* registers including ADDR_MOD_AB/DST/BIAS, CLR_DVALID_*, DEST_TARGET_REG_CFG_MATH_Offset, CFG_STATE_ID, UNPACK_MISC_CFG_CfgContextOffset_*",
+    "global_cfg_regs_bh": ["CFG180", "CFG181", "CFG182", "CFG183", "CFG209", "CFG210", "CFG220"],
+    "global_cfg_regs_note": "These live directly on TensixState (not duplicated per state-bank); they are global to the engine. See src/sim.h:481-488.",
+    "config_register_set_size_bh": "TensixConfigState (TT_VERSION==1 branch) covers CFG indices: 0..3, 12, 13, 18, 20, 21, 24, 25, 28, 50, 56..59, 62, 64, 65 (128b stub), 68..73, 76, 77, 84, 86, 92, 93, 97, 112, 113 (128b stub), 117, 120, 121, 124, 125, 140, 141, 145.",
+    "cfg_access_ops": ["WRCFG (gpr->cfg, 32b or 128b)", "RDCFG (cfg->gpr)", "SETC16 (write a 16-bit THREAD_CFG register)", "RMWCIB0..3 (per-byte masked rmw on a CFG register)", "CFGSHIFTMASK"],
+    "source_refs": ["src/sim.h:295-395,468-474,481-488", "src/tensix.cpp:4562-4716"]
+  },
+  "dma_regs": {
+    "shape": "dma_regs[TENSIX_INST_PIPES][64]",
+    "per_pipe_words": 64,
+    "purpose": "Per-pipe GPR file used as the source/destination of WRCFG/RDCFG (cfg-register r/w through these GPRs), STOREREG, LOADREG, SETDMAREG, ADDDMAREG, MULDMAREG, REG2FLOP, etc. Acts as the staging registers between TRISC writes and Tensix cfg/control state.",
+    "source_refs": ["src/sim.h:436", "src/tensix.cpp:4562-4590 (WRCFG/RDCFG)"]
+  },
+  "load_macro": {
+    "fields": ["load_macro_instruction_template[4]", "load_macro_sequence[4]", "load_macro_misc"],
+    "purpose": "SFPLOADMACRO programs a 4-stage macro-instruction sequence; SFP* instructions targeting lreg_dest 12..15 store the encoded inst into load_macro_instruction_template[lreg_dest-12].",
+    "source_refs": ["src/sim.h:457-459", "src/tensix.cpp:4219-4238", "src/tensix.cpp:4820-4829"]
+  },
+  "isa_categories": [
+    "control: MOP, NOP, MOP_CFG, REPLAY, NOP variants, STALLWAIT, RESOURCEDECL",
+    "FPU matrix: MVMUL, ELWADD, ELWMUL, ELWSUB, GMPOOL, GAPOOL, APOOL3S1, APOOL3S2, MPOOL3S1, MPOOL3S2, CONV3S1, CONV3S2, MFCONV3S1, DOTPV",
+    "FPU support: MOVA2D, MOVB2A, MOVB2D, MOVD2A, MOVD2B, MOVDBGA2D, MOVDBGB2D, ZEROACC, ZEROSRC, CLEARDVALID, SETDVALID, GATESRCRST, TRNSPSRCA, TRNSPSRCB, SHIFTXA, SHIFTXB, CLREXPHIST",
+    "address counters / RWC: SETADC, SETADCXX, SETADCXY, SETADCZW, INCADCXY, INCADCZW, ADDRCRXY, ADDRCRZW, SETRWC, INCRWC, SETIBRWC, SETASHRMV, SETASHRMH, SETASHRMH0, SETASHRMH1, SETPKEDGOF",
+    "pack: PACR, PACR_SETREG",
+    "unpack: UNPACR, UNPACR_NOP, RAREB",
+    "SFPU vector: SFPLOAD, SFPLOADI, SFPSTORE, SFPMUL, SFPADD, SFPMAD, SFPMULI, SFPADDI, SFPIADD, SFPDIVP2, SFPEXEXP, SFPEXMAN, SFPSETEXP, SFPSETMAN, SFPSETSGN, SFPABS, SFPMOV, SFPSWAP, SFPTRANSP, SFPSHFT, SFPSHFT2, SFPLZ, SFPCAST, SFPAND, SFPOR, SFPXOR, SFPNOT, SFPLUT, SFPLUTFP32, SFPLE, SFPGT, SFPSETCC, SFPCOMPC, SFPENCC, SFPPUSHC, SFPPOPC, SFPMUL24, SFPARECIP, SFP_STOCH_RND, SFPCONFIG, SFPLOADMACRO, SFPNOP",
+    "synchronization: SEMINIT, SEMPOST, SEMGET, SEMWAIT, ATGETM, ATRELM, ATCAS, ATINCGET, ATINCGETPTR, ATSWAP",
+    "cfg / GPR / DMA: WRCFG, RDCFG, SETC16, RMWCIB0..3, CFGSHIFTMASK, SETDMAREG, ADDDMAREG, MULDMAREG, SUBDMAREG, SHIFTDMAREG, BITWOPDMAREG, CMPDMAREG, REG2FLOP, STOREREG, LOADREG, STOREIND, LOADIND, FLUSHDMA, RSTDMA, DMANOP, TBUFCMD, XMOV, STREAMWAIT, STREAMWRCFG"
+  ],
+  "instruction_count_bh": 137,
+  "open_questions": [
+    "Pipe-to-thread role naming: tensix_trace_postprocess.py labels pipes as 'unpack/math/sfpu' rather than 'unpack/math/pack' (project_info/tensix_trace_postprocess.py:33,475,586). Hardware-wise the third pipe (TRISC2) drives PACR; the trace tool likely names it after the dominant TRISC2 workload for some kernels. Confirm the educational website should use 'PACK' (HW pipe semantics) and call out that TRISC2 also issues SFP* in some kernels.",
+    "Fidelity level naming (0..3) is numeric in the simulator. The LLK toolchain externally calls these LoFi/HiFi2/HiFi3/HiFi4 but that mapping is not encoded in src/. The trace spec uses 'fidelity:lo_fi' in its config string but doesn't enumerate the others.",
+    "SrcA/SrcB cell layout: 19 'real' bits are described in sim.h:437-438 ('low 13 bits always zero'). Layout is sign[18], exp[17:10], mantissa[9:0] per src/tensix.cpp:1219-1225 (elwmul) - i.e. 10-bit mantissa stored, with an implicit leading 1 inserted by FPU math. The relation between this 19-bit storage and the documented '8b-exp + 11b-mantissa' SrcA register width should be cross-checked against tt-isa-documentation.",
+    "There is no SFPEXP opcode; exp() in LLK is built from SFPLUTFP32 + SFP MAD/MUL. The task brief listed SFPEXP under 'key_instructions' but the BH ISA table only has SFPEXEXP/SFPEXMAN (extract exponent/mantissa). Verify the website copy uses the correct mnemonic set.",
+    "BH BTW mutex semantics: only mutex 0 is exercised; ATGETM/ATRELM mark mutex_index != 0 as UntestedFunctionality. The 'BH has 5 mutexes' claim is taken from src/sim.h:432 ('BH has fewer mutexes than WH'), but the canonical purpose of each of the 5 BH mutexes isn't documented in src/.",
+    "dst_32bit_addr_en is a bool on TensixState (not in TensixConfigState). It is configured per-engine, not per-thread. The relationship with ALU_ACC_CTRL_Fp32_enabled (cfg-bank-scoped) and with the LLK 'dst_mode' concept needs a docs reference.",
+    "The 9-entry mop_cfg[][9] is wired into the BH MOP encoding two different ways (mop_type=0 vs mop_type=1) -- the layout above is reverse-engineered from src/tensix.cpp:98-172; confirm field meanings against the tt-isa-documentation.",
+    "The trace spec's 'inst_pipes_active' bitmap is set only when a push fires; it is cleared by libttsim_clock when the FIFO drains. It is not a true 'busy' signal but a 'has-pending-work' bit."
+  ],
+  "source_refs_root": [
+    "src/sim.h:208-503 (Tensix structs and constants)",
+    "src/tensix.cpp:19-33 (tensix_init)",
+    "src/tensix.cpp:35-192 (FIFO push, MOP/REPLAY expanders)",
+    "src/tensix.cpp:486-565 (math counter update / addr modes)",
+    "src/tensix.cpp:1410-1550 (matrix exec / MVMUL)",
+    "src/tensix.cpp:3140-4296 (SFPU instructions)",
+    "src/tensix.cpp:4416-4560 (mutex + semaphore)",
+    "src/fma.cpp:102-189 (BH FMA)",
+    "src/riscv_impl.h:1130-1153 (TRISC->pipe push)",
+    "src/libttsim.cpp:367-380 (pipe scheduler)",
+    "data/bh/tensix_isa.json (BH ISA mnemonic table, 137 entries)"
+  ]
+}

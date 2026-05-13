@@ -1,0 +1,391 @@
+{
+  "chip": "Blackhole",
+  "tt_version": 1,
+  "summary": {
+    "rv32_cores_per_t_tile": 5,
+    "rv32_cores_per_e_tile": 2,
+    "rv64_cores_per_t_tile": 0,
+    "total_rv32_cores": 728,
+    "_total_breakdown": "140 T-tiles * 5 + 14 E-tiles * 2 = 700 + 28 = 728",
+    "tensix_inst_pipes": 3,
+    "tensix_inst_fifo_size": 512
+  },
+
+  "cores_per_t_tile": [
+    {
+      "id": "BRISC",
+      "rv32_id": 0,
+      "role": "Tile orchestrator / dispatch core. First core to come out of reset (reset PC is hardwired to 0x0). Boots from the base of L1 SRAM, parses launch messages, distributes work, and can drive Tensix pipe 0 in 'bypass MOP expander' mode through the tensix-instruction MMIO aperture (TENSIX_INST_BASE).",
+      "local_mem_kb": 8,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 (Zbkb subset) + Zicsr; no F, no C",
+      "tensix_pipe": 0,
+      "tensix_pipe_mode": "bypass_mop_expander=true (instructions are routed straight to the pipe-0 FIFO, skipping MOP expansion that TRISCs go through)",
+      "noc": "Same NOC MMIO aperture as every other core in the tile (NOC0 at 0xFFB20000, NOC1 at 0xFFB30000); generally orchestrates rather than pushes large transfers itself.",
+      "mailboxes": "Has read/write access to the 4 tensix mailboxes at TENSIX_MAILBOX{0..3} (0xFFEC0000 .. 0xFFEC3FFF). riscv_id<4 gates this; NCRISC is excluded.",
+      "soft_reset_bit": "0x800 (bit 11)",
+      "default_reset_pc_hex": "0x0",
+      "notes": "Reset PC is unconditionally 0; trisc_reset_pc_override does not apply (src/tile.cpp:428). BRISC fetches code straight from L1 SRAM and the first 4KB of local mem maps to 0xFFB00000 as scratch.",
+      "source_refs": [
+        "src/config.h:52,57,64",
+        "src/sim.h:151-181,510",
+        "src/tile.cpp:419-451,1287-1293,1349-1365",
+        "src/riscv_impl.h:73-82,1126-1142"
+      ]
+    },
+    {
+      "id": "TRISC0",
+      "rv32_id": 1,
+      "role": "UNPACK pipe driver: feeds Tensix instruction pipe 0 (UNPACKER thread). All Tensix instructions it issues go through MOP/REPLAY expansion (bypass_mop_expander=false).",
+      "local_mem_kb": 4,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 + Zicsr; no F, no C",
+      "tensix_pipe": 0,
+      "tensix_pipe_mode": "full MOP/REPLAY expander path",
+      "noc": "Can program NOC0/NOC1 cmd-bufs (same MMIO aperture), but Tensix work is its primary job.",
+      "mailboxes": "Has its own column in the 4x4 tensix_mailbox grid (from/to per riscv_id).",
+      "soft_reset_bit": "0x1000 (bit 12)",
+      "default_reset_pc_hex": "0x6000",
+      "reset_pc_override": "Bit 0 of trisc_reset_pc_override (0xFFB12234) selects trisc0_reset_pc (0xFFB12228) instead of the 0x6000 default.",
+      "notes": "When a TRISC executes a TTI (Tensix instruction) the simulator computes pipe = riscv_id - RV32_ID_TRISC0, so TRISC0 -> pipe 0.",
+      "source_refs": [
+        "src/config.h:53,57,66",
+        "src/sim.h:151-181,505-589",
+        "src/tile.cpp:429-432,456-461",
+        "src/riscv_impl.h:1124-1154"
+      ]
+    },
+    {
+      "id": "TRISC1",
+      "rv32_id": 2,
+      "role": "MATH pipe driver: feeds Tensix instruction pipe 1 (FPU/SFPU matrix-engine thread).",
+      "local_mem_kb": 4,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 + Zicsr; no F, no C",
+      "tensix_pipe": 1,
+      "tensix_pipe_mode": "full MOP/REPLAY expander path",
+      "noc": "Same NOC aperture as other cores.",
+      "mailboxes": "Yes (riscv_id<4).",
+      "soft_reset_bit": "0x2000 (bit 13)",
+      "default_reset_pc_hex": "0xA000",
+      "reset_pc_override": "Bit 1 of trisc_reset_pc_override selects trisc1_reset_pc (0xFFB1222C).",
+      "notes": "Same TTI dispatch path as TRISC0/2.",
+      "source_refs": [
+        "src/config.h:54,57",
+        "src/tile.cpp:433-436,457",
+        "src/riscv_impl.h:1124-1154"
+      ]
+    },
+    {
+      "id": "TRISC2",
+      "rv32_id": 3,
+      "role": "PACK pipe driver: feeds Tensix instruction pipe 2 (PACKER thread).",
+      "local_mem_kb": 4,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 + Zicsr; no F, no C",
+      "tensix_pipe": 2,
+      "tensix_pipe_mode": "full MOP/REPLAY expander path",
+      "noc": "Same NOC aperture as other cores.",
+      "mailboxes": "Yes (riscv_id<4).",
+      "soft_reset_bit": "0x4000 (bit 14)",
+      "default_reset_pc_hex": "0xE000",
+      "reset_pc_override": "Bit 2 of trisc_reset_pc_override selects trisc2_reset_pc (0xFFB12230).",
+      "notes": "Same TTI dispatch path as TRISC0/1.",
+      "source_refs": [
+        "src/config.h:55,57",
+        "src/tile.cpp:437-440,458",
+        "src/riscv_impl.h:1124-1154"
+      ]
+    },
+    {
+      "id": "NCRISC",
+      "rv32_id": 4,
+      "role": "NOC mover / DMA driver. Designed primarily to issue NOC transactions and stream data into/out of L1; does NOT push Tensix instructions in the simulator's TTI fast path (TTI execution VERIFY restricts to riscv_id in [TRISC0..TRISC2]).",
+      "local_mem_kb": 8,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 + Zicsr; no F, no C",
+      "tensix_pipe": null,
+      "tensix_pipe_mode": "not connected to a Tensix dispatch FIFO via TTI",
+      "noc": "Primary NOC mover. Writes the per-cmd-buf NOC_TARG_ADDR_{LO,MID,HI}, NOC_RET_ADDR_{LO,MID,HI}, NOC_PACKET_TAG, NOC_CTRL, NOC_AT_LEN_BE, NOC_AT_DATA, then NOC_CMD_CTRL to fire a transaction. BH adds the HI registers (36-bit addressing) at +0x008 / +0x014 within each cmd-buf. Both NOC0 (0xFFB20000) and NOC1 (0xFFB30000) with 4 cmd_bufs each at stride 0x800.",
+      "mailboxes": "NCRISC is intentionally excluded from the tensix mailbox MMIO (tile.cpp:1353 / 1364 enforce riscv_id<4).",
+      "soft_reset_bit": "0x40000 (bit 18)",
+      "default_reset_pc_hex": "n/a — must set ncrisc_reset_pc (0xFFB12238) and ncrisc_reset_pc_override=1 (0xFFB1223C)",
+      "reset_pc_override": "ncrisc_reset_pc_override must equal 1 for the simulator to start NCRISC (src/tile.cpp:442); the value latched in ncrisc_reset_pc becomes PC at de-reset.",
+      "notes": "BH NCRISC has NO dedicated IRAM (the WH-only g_t_tiles[].ncrisc_iram[16KB] is absent — sim.h:522-525 gates it on TT_VERSION==0). NCRISC fetches instructions directly from L1 SRAM like every other RV32 core. Its 8KB local mem doubles WH's 4KB.",
+      "source_refs": [
+        "src/config.h:56-57,65",
+        "src/sim.h:158-180,522-525,572-573",
+        "src/tile.cpp:441-448,460-461",
+        "src/riscv_impl.h:78,1138"
+      ]
+    }
+  ],
+
+  "cores_per_e_tile": [
+    {
+      "id": "ERISC0 (primary IERISC)",
+      "rv32_id": 0,
+      "role": "Primary Ethernet RISC ('ierisc'). Boots only after ierisc_reset_pc (0xFFB14000) has been written; until then it's gated by a guard value of 0 (src/tile.cpp:50,1878). Used by host-firmware-driven Metal context-switch flow that interprets ETH_MAILBOX values at L1 offsets 0x7D000/0x7D010/0x7D020/0x7D030 (tile.cpp:2070).",
+      "local_mem_kb": 8,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 + Zicsr; no F, no C",
+      "noc": "Drives NOC0/NOC1 like Tensix-tile cores; same cmd-buf register layout. E-tile NIU has 32 overlay streams vs 64 on T-tile.",
+      "ethernet": "Programs 3 TX queues and 3 RX queues (ETH_TXQ_BASE 0xFFB90000, stride 0x1000; ETH_RXQ_BASE 0xFFB94000). Has a 10-entry TX header table for MAC DA. Writes ETH_TXQ_CMD to enqueue packet sends.",
+      "soft_reset_bit": "0x800 (bit 11) of soft_reset_0 in eth-tile RISCV_DEBUG_REGS",
+      "notes": "soft_reset_0 reset value is 0x1800 on BH (both eriscs initially held in reset).",
+      "source_refs": [
+        "src/config.h:61,67-68,79-80",
+        "src/sim.h:591-656",
+        "src/tile.cpp:43-94,1830-1903,2069-2092"
+      ]
+    },
+    {
+      "id": "ERISC1 (subordinate IERISC)",
+      "rv32_id": 1,
+      "role": "Subordinate ERISC, BH-only second core in the E-tile. Boots from subordinate_ierisc_reset_pc (0xFFB14008). Doesn't gate on guard value the same way; once taken out of reset bit 0x1000, PC = subordinate_ierisc_reset_pc.",
+      "local_mem_kb": 8,
+      "local_mem_base_hex": "0xFFB00000",
+      "isa": "RV32IMA + Zba/Zbb + PACK/BREV8 + Zicsr; no F, no C",
+      "noc": "Shares the same NOC MMIO aperture as ERISC0 (per-tile, not per-core).",
+      "ethernet": "Shares same TXQ/RXQ block as ERISC0.",
+      "soft_reset_bit": "0x1000 (bit 12) of soft_reset_0",
+      "notes": "Did not exist on WH (TT_VERSION 0 has RV32_CORES_PER_E_TILE=1 and no subordinate_ierisc_reset_pc field).",
+      "source_refs": [
+        "src/config.h:61",
+        "src/sim.h:653-655",
+        "src/tile.cpp:1883-1888,1903"
+      ]
+    }
+  ],
+
+  "isa_extensions": {
+    "base": "RV32IM",
+    "atomic_zaamo": true,
+    "atomic_zalrsc": false,
+    "fp_f": false,
+    "fp_state_in_struct": true,
+    "compressed_c": false,
+    "csr_zicsr": true,
+    "zba_zbb": true,
+    "zbs": false,
+    "pack_brev8": true,
+    "custom_tensix": true,
+    "custom_opcode": "Compressed-encoding slot (low 2 bits != 0b11) is repurposed to dispatch a 32-bit Tensix instruction (TTI) when riscv_id is BRISC or any TRISC. Implemented by decode_and_execute_tti() in riscv_impl.h:1124-1154.",
+    "details": "BH RV32 = RV32IM (full base + M extension) + Zaamo (AMO* on L1) + Zba/Zbb (MIN/MAX, SH{1,2,3}ADD, XNOR/ORN/ANDN, ROL/ROR/RORI, CLZ/CTZ/CPOP, SEXT.B/H, ORC.B, REV8) + small Zbkb subset (PACK / BREV8) + Zicsr. No F (Zicsr only sees a few BH-specific CSRs). No C compressed (the 2-bit encoding is stolen for Tensix custom). LR/SC explicitly UB on babyrisc (riscv_impl.h:628-630). Per-hart f_regs[32] and fcsr fields exist in Rv32HartState since BH (TT_VERSION>=1, sim.h:157-161) but the FP decode entries in riscv_gen_decode.py are commented out — no F instruction actually executes today.",
+    "source_refs": [
+      "src/riscv_gen_decode.py:1-138",
+      "src/riscv_impl.h:21-23,148-200,279-371,607-649,841-895,1124-1154",
+      "src/sim.h:157-161"
+    ]
+  },
+
+  "fp_state_bh_only": {
+    "f_regs": 32,
+    "fcsr": true,
+    "decode_supported": false,
+    "note": "Rv32HartState declares uint32_t f_regs[32] and uint32_t fcsr only when TT_VERSION>=1 (sim.h:157-161). However src/riscv_gen_decode.py lines 13-15, 46-48, 78-83 keep FLW/FSW/FMADD/FMSUB/FNMSUB/FNMADD/FALU commented out, so the simulator does not yet decode F-extension instructions even though state for them exists. This matches BH silicon having FPU registers reachable via 0x7C0 chicken_bits but the simulator only models the integer/Tensix path.",
+    "chicken_bits_csr": "0x7C0",
+    "chicken_bits_valid_mask_hex": "0x104000A",
+    "chicken_bits_valid_bits": [1, 3, 26, 24],
+    "chicken_bits_purpose": "BH-only CSR exposed to RV32 (read/write via Zicsr). The simulator only tracks the raw value and rejects writes outside mask 0x104000A; the exact bit semantics (e.g. memory-ordering enable, cache-bypass, FPU enable) are not modeled. tt-isa-documentation owns the per-bit definition."
+  },
+
+  "memory_map_per_core": [
+    {
+      "core": "BRISC",
+      "sram_l1_visible_kb": 1536,
+      "sram_l1_base_hex": "0x00000000",
+      "local_mem_base_hex": "0xFFB00000",
+      "local_mem_size_kb": 8,
+      "riscv_tdma_regs_base_hex": "0xFFB11000",
+      "riscv_debug_regs_base_hex": "0xFFB12000",
+      "noc0_regs_base_hex": "0xFFB20000",
+      "noc1_regs_base_hex": "0xFFB30000",
+      "noc_overlay_base_hex": "0xFFB40000",
+      "tensix_mop_cfg_base_hex": "0xFFB80000",
+      "tensix_regfile_base_hex": "0xFFE00000",
+      "tensix_inst_apertures_hex": ["0xFFE40000 (pipe 0)", "0xFFE50000 (pipe 1)", "0xFFE60000 (pipe 2)"],
+      "tensix_pc_buf_apertures_hex": ["0xFFE80000", "0xFFE90000", "0xFFEA0000"],
+      "tensix_mailbox_base_hex": "0xFFEC0000 .. 0xFFEC3FFF (4 mailboxes)",
+      "tensix_cfg_base_hex": "0xFFEF0000",
+      "iram_base_hex": null,
+      "iram_size_kb": 0
+    },
+    {
+      "core": "TRISC0",
+      "sram_l1_visible_kb": 1536,
+      "sram_l1_base_hex": "0x00000000",
+      "local_mem_base_hex": "0xFFB00000",
+      "local_mem_size_kb": 4,
+      "tensix_inst_aperture_hex": "0xFFE40000 (pipe 0 via TTI)",
+      "tensix_cfg_visible": true,
+      "iram_base_hex": null,
+      "iram_size_kb": 0
+    },
+    {
+      "core": "TRISC1",
+      "sram_l1_visible_kb": 1536,
+      "sram_l1_base_hex": "0x00000000",
+      "local_mem_base_hex": "0xFFB00000",
+      "local_mem_size_kb": 4,
+      "tensix_inst_aperture_hex": "0xFFE50000 (pipe 1 via TTI)",
+      "tensix_cfg_visible": true,
+      "iram_base_hex": null,
+      "iram_size_kb": 0
+    },
+    {
+      "core": "TRISC2",
+      "sram_l1_visible_kb": 1536,
+      "sram_l1_base_hex": "0x00000000",
+      "local_mem_base_hex": "0xFFB00000",
+      "local_mem_size_kb": 4,
+      "tensix_inst_aperture_hex": "0xFFE60000 (pipe 2 via TTI)",
+      "tensix_cfg_visible": true,
+      "iram_base_hex": null,
+      "iram_size_kb": 0
+    },
+    {
+      "core": "NCRISC",
+      "sram_l1_visible_kb": 1536,
+      "sram_l1_base_hex": "0x00000000",
+      "local_mem_base_hex": "0xFFB00000",
+      "local_mem_size_kb": 8,
+      "tensix_inst_aperture_hex": null,
+      "tensix_cfg_visible": "no — t_tile_mmio_rd32/wr32 VERIFY(riscv_id<4) excludes NCRISC from TENSIX_CFG and the mailboxes",
+      "noc_primary": true,
+      "iram_base_hex": null,
+      "iram_size_kb": 0,
+      "iram_note": "BH NCRISC has NO IRAM. The g_t_tiles[].ncrisc_iram[16KB] member is only compiled in for TT_VERSION==0 (sim.h:522-525). On BH it fetches instructions directly from the 1.5MB L1."
+    },
+    {
+      "core": "ERISC0/1",
+      "sram_l1_visible_kb": 512,
+      "sram_l1_base_hex": "0x00000000",
+      "local_mem_base_hex": "0xFFB00000",
+      "local_mem_size_kb": 8,
+      "eth_risc_ctrl_base_hex": "0xFFB14000",
+      "eth_txq_base_hex": "0xFFB90000 .. 0xFFB92FFF",
+      "eth_rxq_base_hex": "0xFFB94000 .. 0xFFB96FFF",
+      "eth_ctrl_regs_base_hex": "0xFFB98000 .. 0xFFB981FF",
+      "eth_txpkt_cfg_base_hex": "0xFFB98200 .. 0xFFB986FF",
+      "noc0_regs_base_hex": "0xFFB20000",
+      "noc1_regs_base_hex": "0xFFB30000",
+      "iram_base_hex": null,
+      "iram_size_kb": 0,
+      "iram_note": "BH ERISC has NO IRAM. The g_e_tiles[].erisc_iram[16KB] member is only compiled in for TT_VERSION==0 (sim.h:595-599). BH ERISCs fetch from the 512KB ETH L1."
+    }
+  ],
+
+  "soft_reset_bits": {
+    "register_hex": "0xFFB12000 + 0x1B0 (RISCV_DEBUG_REGS_SOFT_RESET_0)",
+    "reset_value_hex": "0x00047800 — all 5 cores held in reset at power-on",
+    "bits": {
+      "BRISC": "0x800",
+      "TRISC0": "0x1000",
+      "TRISC1": "0x2000",
+      "TRISC2": "0x4000",
+      "NCRISC": "0x40000"
+    },
+    "valid_mask_hex": "0x47800 (after stripping bit 31 written by UMD)",
+    "source_refs": ["src/tile.cpp:416-453", "src/tile_gen_regs.py:101"]
+  },
+
+  "reset_pc_registers": {
+    "trisc0_reset_pc": {"addr_hex": "0xFFB12228", "default_pc_hex": "0x6000"},
+    "trisc1_reset_pc": {"addr_hex": "0xFFB1222C", "default_pc_hex": "0xA000"},
+    "trisc2_reset_pc": {"addr_hex": "0xFFB12230", "default_pc_hex": "0xE000"},
+    "trisc_reset_pc_override": {"addr_hex": "0xFFB12234", "purpose": "Bit i selects the latched trisc{i}_reset_pc over the default; required by sim to be set before bringing TRISC{i} out of reset (UntestedFunctionality otherwise)."},
+    "ncrisc_reset_pc": {"addr_hex": "0xFFB12238", "default_pc_hex": null},
+    "ncrisc_reset_pc_override": {"addr_hex": "0xFFB1223C", "purpose": "Must equal 1 to release NCRISC (no hardcoded default)."},
+    "brisc_reset_pc_hex": "0x0 (hardwired; no MMIO override)",
+    "ierisc_reset_pc": {"addr_hex": "0xFFB14000", "default_pc_hex": "0x0 (guard value — ERISC0 won't actually start until firmware writes a real PC here)"},
+    "subordinate_ierisc_reset_pc": {"addr_hex": "0xFFB14008", "default_pc_hex": null, "bh_only": true},
+    "source_refs": ["src/tile_gen_regs.py:105-110,121-123", "src/tile.cpp:416-461,1839-1903"]
+  },
+
+  "reset_flow": [
+    "1. Power-on: t_tile_init() sets soft_reset_0 = 0x47800 (all 5 cores in reset); e_tile_init() sets ETH soft_reset_0 = 0x1800 and ierisc_reset_pc = 0.",
+    "2. Host/ARC writes trisc{0,1,2}_reset_pc and ncrisc_reset_pc into 0xFFB12228/22C/230/238 via NOC (cores still in reset).",
+    "3. Host writes trisc_reset_pc_override = 0x7 and ncrisc_reset_pc_override = 0x1 into 0xFFB12234/23C to select the loaded PCs over the hardware defaults.",
+    "4. Host clears the relevant bits of SOFT_RESET_0. For each bit transitioning from set->clear, tile.cpp sets the core's PC to the configured reset_pc (or hardcoded 0 for BRISC) and marks it active in g_t_tiles[tile_id].rv32_cores_active.",
+    "5. On the E-tile side, firmware writes ierisc_reset_pc / subordinate_ierisc_reset_pc through ETH_RISC_CTRL_BASE (0xFFB14000), then clears bits 0x800/0x1000 of the E-tile SOFT_RESET_0.",
+    "6. Metal/BH eth flow can also start ERISC0 mid-run by writing 0xCA110002 (ETH_MSG_CALL/RELEASE_CORE) to the ETH_MAILBOX at L1 offsets 0x7D000/10/20/30: simulator sets PC = mailbox[+4], sp = 0xFFB02000, then marks core active."
+  ],
+
+  "tensix_dispatch_path": {
+    "tti_encoding": "Any 32-bit fetched instruction whose low 2 bits are != 0b11 is treated as a Tensix Instruction (TTI). In RV32 there is no C extension, so the entire 'compressed' encoding space is repurposed (src/riscv_impl.h:1478-1484).",
+    "tti_rewrite": "tensix_inst = (riscv_inst << 30) | (riscv_inst >> 2) — rotates the 2-bit Tensix opcode bits from low to high (src/riscv_impl.h:1149).",
+    "core_to_pipe_mapping": {
+      "BRISC": "Pipe 0 with bypass_mop_expander=true. So far the only core that can intentionally skip MOP expansion (used for one-shot config-like Tensix ops).",
+      "TRISC0": "Pipe 0 (after MOP/REPLAY expansion).",
+      "TRISC1": "Pipe 1 (after MOP/REPLAY expansion).",
+      "TRISC2": "Pipe 2 (after MOP/REPLAY expansion).",
+      "NCRISC": "Not allowed to issue TTI (verified at riscv_impl.h:1138)."
+    },
+    "alternate_path_via_mmio": "Writes to TENSIX_INST_BASE/INST1_BASE/INST2_BASE (0xFFE40000 / 0xFFE50000 / 0xFFE60000) also push instructions. BRISC goes to pipe 0 with bypass=true; TRISC0/1/2 to their respective pipes with bypass=false (tile.cpp:1284-1294).",
+    "fifo": "Each of the 3 pipes has a 512-entry instruction FIFO (TENSIX_INST_FIFO_SIZE; sim.h:421-423). tensix_can_push_inst returns true while fifo_size <= 52, so the RV32 stalls (replays its PC by 4) once the FIFO fills.",
+    "source_refs": ["src/riscv_impl.h:1124-1154,1478-1490", "src/tensix.cpp:35-192", "src/tile.cpp:1284-1294,1289"]
+  },
+
+  "noc_path": {
+    "primary_noc_driver": "NCRISC (by convention and tooling; the MMIO is reachable from any of the 5 cores).",
+    "noc_aperture_per_instance": "NOC0 = 0xFFB20000 .. 0xFFB2FFFF; NOC1 = 0xFFB30000 .. 0xFFB3FFFF. 4 NOC command buffers per instance at stride 0x800 on BH (vs 0x400 on WH).",
+    "command_buffer_layout_bh": {
+      "noc_targ_addr_lo": "+0x000",
+      "noc_targ_addr_mid": "+0x004",
+      "noc_targ_addr_hi": "+0x008 (BH-only; carries the 12-bit destination coordinate)",
+      "noc_ret_addr_lo": "+0x00C",
+      "noc_ret_addr_mid": "+0x010",
+      "noc_ret_addr_hi": "+0x014 (BH-only)",
+      "noc_packet_tag": "+0x018",
+      "noc_ctrl": "+0x01C",
+      "noc_at_len_be": "+0x020",
+      "noc_at_data": "+0x028",
+      "noc_brcst_exclude": "+0x02C (BH-only)",
+      "noc_cmd_ctrl": "+0x040 (write to fire transaction)"
+    },
+    "noc_overlay_aperture_hex": "0xFFB40000 (TENSIX_NUM_NOC_OVERLAY_STREAMS=64 per T-tile, 32 per E-tile)",
+    "transaction_kinds": [
+      "Unicast read: noc_targ = remote source, noc_ret = local L1; CTRL bit 1 = 0 (read).",
+      "Unicast write: noc_targ = local L1, noc_ret = remote sink; CTRL bit 1 = 1.",
+      "Multicast write: CTRL bit 5 = 1, with dst_coord encoding start in upper 12 bits; path-reserve required.",
+      "Atomic AT_INCR_GET: noc_at_len_be == 0x107C, NCRISC writes noc_at_data with increment, transaction returns the pre-add value to local L1."
+    ],
+    "ordering": "fence_modes 0x023/0x031/0x033/0x0FF accepted on BH and flush the D$ (riscv_impl.h:783-810).",
+    "source_refs": ["src/tile_gen_regs.py:139-153,165-186", "src/tile.cpp:584-762,768-1066,1063-1213"]
+  },
+
+  "mailbox_state": {
+    "wh_existed": true,
+    "bh_existed": true,
+    "implementation_in_struct": "Only declared inside TensixTile for TT_VERSION <= 1 (sim.h:574-575: bool mailbox_has_data[4][4]; uint32_t mailbox_data[4][4]).",
+    "mmio_apertures_hex": ["TENSIX_MAILBOX0 0xFFEC0000", "TENSIX_MAILBOX1 0xFFEC1000", "TENSIX_MAILBOX2 0xFFEC2000", "TENSIX_MAILBOX3 0xFFEC3000"],
+    "access_rules": "Verified riscv_id<4 in tile.cpp:1353/1364: NCRISC cannot use the mailboxes; only BRISC/TRISC0/1/2. The [from][to] 4x4 grid lets each pair exchange a 32-bit datum; simulator simplifies to single-slot (XXX in code).",
+    "source_refs": ["src/sim.h:574-575", "src/tile.cpp:1347-1370"]
+  },
+
+  "perf_state_bh_only": {
+    "icache_sets": 256,
+    "icache_associativity_modeled": 1,
+    "icache_associativity_silicon": "2-way (XXX comment in sim.h:97-103)",
+    "dcache_sets": 4,
+    "dcache_associativity_modeled": 1,
+    "dcache_present_on_wh": false,
+    "btb_entries": 256,
+    "cache_line_size_bytes": 16,
+    "note": "All stats are #if ENABLE_STATS (disabled in first public release; sim.h:93-149). The struct fields appear in Rv32HartState only when ENABLE_STATS.",
+    "source_refs": ["src/sim.h:93-149,170-179"]
+  },
+
+  "open_questions": [
+    "BRISC reset PC is hardcoded to 0 in the simulator (tile.cpp:428). Is there really no MMIO to override it on BH silicon? tile_gen_regs.py only emits trisc{0,1,2}_reset_pc / ncrisc_reset_pc — no brisc_reset_pc.",
+    "The chicken_bits CSR (0x7C0) accepts only mask 0x104000A (bits 1, 3, 24, 26). What does each of those bits actually gate on BH silicon? riscv_impl.h:872-875 stores them but doesn't act on them; tt-isa-documentation should own the per-bit meaning.",
+    "BH Rv32HartState has uint32_t f_regs[32] + fcsr, but riscv_gen_decode.py keeps all FLW/FSW/FMADD/FALU entries commented out. Is BH RV32 supposed to support RV32F end-to-end on silicon, or are these registers only used by chicken_bits to mark FPU presence (and the simulator simply hasn't implemented decode yet)?",
+    "tensix_can_push_inst stops at fifo_size <= 52 (tensix.cpp:179), but the comment 'this can easily still overflow in a MOP or REPLAY' suggests the silicon threshold differs. What is the silicon fill-level the BH back-pressure actually reports?",
+    "NCRISC has no IRAM on BH (sim.h:522-525). What is the actual silicon program-fetch path for NCRISC — is L1 SRAM the only source, or is there a small uncached prefetch buffer not modeled here?",
+    "ERISC0 only boots when ierisc_reset_pc != 0 (the guard value); ERISC1 has no such gate. What is the silicon-equivalent of this guard, or is it strictly a simulator boot-firmware workaround?",
+    "BTB modeled as direct-mapped 256 entries (sim.h:113-117); silicon described as '64 sets, 4 ways indexed using branch history'. The fidelity loss is acknowledged in code (XXX).",
+    "The simulator treats only fence_mode 0x0FF as 'invalidate_l1_cache()' on BH (riscv_impl.h:799). Is 0x0FF the canonical encoding, or does silicon accept additional modes?",
+    "Mailbox FIFO depth in code is 1 slot (XXX at tile.cpp:1348); silicon documented as 4 values across 4 shared slots — exact mailbox capacity / arbitration on BH is not yet modeled."
+  ]
+}

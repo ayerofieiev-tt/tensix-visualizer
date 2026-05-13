@@ -1,0 +1,1426 @@
+{
+  "chip": "Blackhole",
+  "total_instructions": 137,
+  "supported": 97,
+  "unsupported": 40,
+  "categories": {
+    "Config": [
+      {
+        "mnemonic": "MOP_CFG",
+        "opcode": 3,
+        "unsupported": false,
+        "arg_count": 1,
+        "arg_fields": [
+          "zmask_hi16"
+        ]
+      },
+      {
+        "mnemonic": "SETASHRMH0",
+        "opcode": 26,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SETASHRMH1",
+        "opcode": 27,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SETASHRMV",
+        "opcode": 28,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SETPKEDGOF",
+        "opcode": 29,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SETASHRMH",
+        "opcode": 30,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SETRWC",
+        "opcode": 55,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "bit_mask",
+          "clear_ab_vld",
+          "rwc_a",
+          "rwc_b",
+          "rwc_cr",
+          "rwc_d"
+        ]
+      },
+      {
+        "mnemonic": "SETIBRWC",
+        "opcode": 57,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SETDMAREG",
+        "opcode": 69,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "payload_sig_sel",
+          "payload_sig_sel_size",
+          "reg_index_16b",
+          "set_signals_mode"
+        ]
+      },
+      {
+        "mnemonic": "SETADC",
+        "opcode": 80,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "channel_index",
+          "cnt_set_mask",
+          "dimension_index",
+          "value"
+        ]
+      },
+      {
+        "mnemonic": "SETADCXY",
+        "opcode": 81,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "bit_mask",
+          "ch0_x",
+          "ch0_y",
+          "ch1_x",
+          "ch1_y",
+          "cnt_set_mask"
+        ]
+      },
+      {
+        "mnemonic": "SETADCZW",
+        "opcode": 84,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "bit_mask",
+          "ch0_x",
+          "ch0_y",
+          "ch1_x",
+          "ch1_y",
+          "cnt_set_mask"
+        ]
+      },
+      {
+        "mnemonic": "SETDVALID",
+        "opcode": 87,
+        "unsupported": false,
+        "arg_count": 1,
+        "arg_fields": [
+          "setvalid"
+        ]
+      },
+      {
+        "mnemonic": "SETADCXX",
+        "opcode": 94,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "cnt_set_mask",
+          "x_end2",
+          "x_start"
+        ]
+      },
+      {
+        "mnemonic": "WRCFG",
+        "opcode": 176,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "cfg_reg",
+          "gpr_address",
+          "wr128b"
+        ]
+      },
+      {
+        "mnemonic": "RDCFG",
+        "opcode": 177,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "cfg_reg",
+          "gpr_address"
+        ]
+      },
+      {
+        "mnemonic": "SETC16",
+        "opcode": 178,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "setc16_reg",
+          "setc16_value"
+        ]
+      },
+      {
+        "mnemonic": "STREAMWRCFG",
+        "opcode": 183,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "CFGSHIFTMASK",
+        "opcode": 184,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "cfg_reg",
+          "disable_mask_on_old_val",
+          "mask_width",
+          "operation",
+          "right_cshift_amt",
+          "scratch_sel"
+        ]
+      }
+    ],
+    "ControlFlow": [
+      {
+        "mnemonic": "CMPDMAREG",
+        "opcode": 93,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      }
+    ],
+    "DataMove": [
+      {
+        "mnemonic": "MOVD2A",
+        "opcode": 8,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "dest_32b_lo",
+          "dst",
+          "instr_mod",
+          "src"
+        ]
+      },
+      {
+        "mnemonic": "MOVDBGA2D",
+        "opcode": 9,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "MOVD2B",
+        "opcode": 10,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "dest_32b_lo",
+          "dst",
+          "instr_mod",
+          "src"
+        ]
+      },
+      {
+        "mnemonic": "MOVB2A",
+        "opcode": 11,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "addr_mode",
+          "instr_mod",
+          "srca",
+          "srcb"
+        ]
+      },
+      {
+        "mnemonic": "MOVDBGB2D",
+        "opcode": 12,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "ZEROACC",
+        "opcode": 16,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "clear_mode",
+          "clear_zero_flags",
+          "use_32_bit_mode",
+          "where"
+        ]
+      },
+      {
+        "mnemonic": "ZEROSRC",
+        "opcode": 17,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "bank_mask",
+          "src_mask",
+          "write_mode",
+          "zero_val"
+        ]
+      },
+      {
+        "mnemonic": "MOVA2D",
+        "opcode": 18,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "dest_32b_lo",
+          "dst",
+          "instr_mod",
+          "src"
+        ]
+      },
+      {
+        "mnemonic": "MOVB2D",
+        "opcode": 19,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "dest_32b_lo",
+          "dst",
+          "movb2d_instr_mod",
+          "src"
+        ]
+      },
+      {
+        "mnemonic": "INCRWC",
+        "opcode": 56,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "rwc_a",
+          "rwc_b",
+          "rwc_cr",
+          "rwc_d"
+        ]
+      },
+      {
+        "mnemonic": "REG2FLOP",
+        "opcode": 72,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "byte_offset",
+          "context_id_2",
+          "flop_index",
+          "reg_index",
+          "size_sel",
+          "target_sel"
+        ]
+      },
+      {
+        "mnemonic": "INCADCXY",
+        "opcode": 82,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "ch0_x",
+          "ch0_y",
+          "ch1_x",
+          "ch1_y",
+          "cnt_set_mask"
+        ]
+      },
+      {
+        "mnemonic": "INCADCZW",
+        "opcode": 85,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "ch0_x",
+          "ch0_y",
+          "ch1_x",
+          "ch1_y",
+          "cnt_set_mask"
+        ]
+      }
+    ],
+    "FPU": [
+      {
+        "mnemonic": "TRNSPSRCA",
+        "opcode": 20,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "TRNSPSRCB",
+        "opcode": 22,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "CONV3S1",
+        "opcode": 34,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "CONV3S2",
+        "opcode": 35,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "MPOOL3S1",
+        "opcode": 36,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "APOOL3S1",
+        "opcode": 37,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "MVMUL",
+        "opcode": 38,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "addr_mode",
+          "clear_dvalid",
+          "dst",
+          "instr_mod19"
+        ]
+      },
+      {
+        "mnemonic": "ELWMUL",
+        "opcode": 39,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "clear_dvalid",
+          "dest_accum_en",
+          "dst",
+          "instr_mod19"
+        ]
+      },
+      {
+        "mnemonic": "ELWADD",
+        "opcode": 40,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "clear_dvalid",
+          "dest_accum_en",
+          "dst",
+          "instr_mod19"
+        ]
+      },
+      {
+        "mnemonic": "ELWSUB",
+        "opcode": 48,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "addr_mode",
+          "clear_dvalid",
+          "dest_accum_en",
+          "dst",
+          "instr_mod19"
+        ]
+      },
+      {
+        "mnemonic": "MPOOL3S2",
+        "opcode": 49,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "APOOL3S2",
+        "opcode": 50,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "GMPOOL",
+        "opcode": 51,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "clear_dvalid",
+          "dst",
+          "instr_mod19",
+          "max_pool_index_en",
+          "pool_addr_mode"
+        ]
+      },
+      {
+        "mnemonic": "GAPOOL",
+        "opcode": 52,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "clear_dvalid",
+          "dst",
+          "instr_mod19",
+          "max_pool_index_en",
+          "pool_addr_mode"
+        ]
+      },
+      {
+        "mnemonic": "GATESRCRST",
+        "opcode": 53,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "reset_srca_gate_control",
+          "reset_srcb_gate_control"
+        ]
+      },
+      {
+        "mnemonic": "CLEARDVALID",
+        "opcode": 54,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "cleardvalid",
+          "reset"
+        ]
+      },
+      {
+        "mnemonic": "MFCONV3S1",
+        "opcode": 58,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "MULDMAREG",
+        "opcode": 90,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "op_a_reg_index",
+          "op_b_is_const",
+          "op_b_reg_index",
+          "result_reg_index"
+        ]
+      }
+    ],
+    "L1Access": [
+      {
+        "mnemonic": "LOADIND",
+        "opcode": 73,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "STOREIND",
+        "opcode": 102,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "STOREREG",
+        "opcode": 103,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "reg_addr",
+          "tdma_data_reg_index"
+        ]
+      },
+      {
+        "mnemonic": "LOADREG",
+        "opcode": 104,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      }
+    ],
+    "MetaOp": [
+      {
+        "mnemonic": "MOP",
+        "opcode": 1,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "loop_count",
+          "mop_type",
+          "zmask_lo16_or_loop_count"
+        ]
+      },
+      {
+        "mnemonic": "NOP",
+        "opcode": 2,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "REPLAY",
+        "opcode": 4,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "execute_while_loading",
+          "len",
+          "load_mode",
+          "start_idx"
+        ]
+      },
+      {
+        "mnemonic": "RESOURCEDECL",
+        "opcode": 5,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      }
+    ],
+    "Other": [
+      {
+        "mnemonic": "RAREB",
+        "opcode": 21,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SHIFTXA",
+        "opcode": 23,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SHIFTXB",
+        "opcode": 24,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "CLREXPHIST",
+        "opcode": 33,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "DOTPV",
+        "opcode": 41,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "XMOV",
+        "opcode": 64,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "RSTDMA",
+        "opcode": 68,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "FLUSHDMA",
+        "opcode": 70,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "TBUFCMD",
+        "opcode": 75,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "ADDRCRXY",
+        "opcode": 83,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "bit_mask",
+          "ch0_x",
+          "ch0_y",
+          "ch1_x",
+          "ch1_y",
+          "cnt_set_mask"
+        ]
+      },
+      {
+        "mnemonic": "ADDRCRZW",
+        "opcode": 86,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "bit_mask",
+          "ch0_x",
+          "ch0_y",
+          "ch1_x",
+          "ch1_y",
+          "cnt_set_mask"
+        ]
+      },
+      {
+        "mnemonic": "ADDDMAREG",
+        "opcode": 88,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "op_a_reg_index",
+          "op_b_is_const",
+          "op_b_reg_index",
+          "result_reg_index"
+        ]
+      },
+      {
+        "mnemonic": "SUBDMAREG",
+        "opcode": 89,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "BITWOPDMAREG",
+        "opcode": 91,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SHIFTDMAREG",
+        "opcode": 92,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "DMANOP",
+        "opcode": 96,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "STREAMWAIT",
+        "opcode": 167,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "RMWCIB0",
+        "opcode": 179,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "cfg_reg_addr",
+          "data",
+          "mask"
+        ]
+      },
+      {
+        "mnemonic": "RMWCIB1",
+        "opcode": 180,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "cfg_reg_addr",
+          "data",
+          "mask"
+        ]
+      },
+      {
+        "mnemonic": "RMWCIB2",
+        "opcode": 181,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "cfg_reg_addr",
+          "data",
+          "mask"
+        ]
+      },
+      {
+        "mnemonic": "RMWCIB3",
+        "opcode": 182,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "cfg_reg_addr",
+          "data",
+          "mask"
+        ]
+      }
+    ],
+    "PACK": [
+      {
+        "mnemonic": "PACR",
+        "opcode": 65,
+        "unsupported": false,
+        "arg_count": 12,
+        "arg_fields": [
+          "addr_cnt_context",
+          "addr_mode",
+          "cfg_context",
+          "concat",
+          "ctxt_ctrl",
+          "dst_access_mode",
+          "flush",
+          "last",
+          "ovrd_thread_id",
+          "read_intf_sel",
+          "row_pad_zero",
+          "zero_write"
+        ]
+      },
+      {
+        "mnemonic": "PACR_SETREG",
+        "opcode": 74,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      }
+    ],
+    "SFPU": [
+      {
+        "mnemonic": "SFPLOAD",
+        "opcode": 112,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "dest_reg_addr",
+          "instr_mod0",
+          "lreg_ind",
+          "sfpu_addr_mode"
+        ]
+      },
+      {
+        "mnemonic": "SFPLOADI",
+        "opcode": 113,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "imm16",
+          "instr_mod0",
+          "lreg_ind"
+        ]
+      },
+      {
+        "mnemonic": "SFPSTORE",
+        "opcode": 114,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "dest_reg_addr",
+          "instr_mod0",
+          "lreg_ind",
+          "sfpu_addr_mode"
+        ]
+      },
+      {
+        "mnemonic": "SFPLUT",
+        "opcode": 115,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "instr_mod0",
+          "lreg_ind"
+        ]
+      },
+      {
+        "mnemonic": "SFPMULI",
+        "opcode": 116,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "imm16_math",
+          "instr_mod1",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPADDI",
+        "opcode": 117,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "imm16_math",
+          "instr_mod1",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPDIVP2",
+        "opcode": 118,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPEXEXP",
+        "opcode": 119,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPEXMAN",
+        "opcode": 120,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPIADD",
+        "opcode": 121,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPSHFT",
+        "opcode": 122,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPSETCC",
+        "opcode": 123,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPMOV",
+        "opcode": 124,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPABS",
+        "opcode": 125,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPAND",
+        "opcode": 126,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPOR",
+        "opcode": 127,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPNOT",
+        "opcode": 128,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPLZ",
+        "opcode": 129,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPSETEXP",
+        "opcode": 130,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPSETMAN",
+        "opcode": 131,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPMAD",
+        "opcode": 132,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_a",
+          "lreg_src_b",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPADD",
+        "opcode": 133,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_a",
+          "lreg_src_b",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPMUL",
+        "opcode": 134,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_a",
+          "lreg_src_b",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPPUSHC",
+        "opcode": 135,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SFPPOPC",
+        "opcode": 136,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SFPSETSGN",
+        "opcode": 137,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPENCC",
+        "opcode": 138,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1"
+        ]
+      },
+      {
+        "mnemonic": "SFPCOMPC",
+        "opcode": 139,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SFPTRANSP",
+        "opcode": 140,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SFPXOR",
+        "opcode": 141,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFP_STOCH_RND",
+        "opcode": 142,
+        "unsupported": false,
+        "arg_count": 6,
+        "arg_fields": [
+          "imm8_math",
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_b",
+          "lreg_src_c",
+          "rnd_mode"
+        ]
+      },
+      {
+        "mnemonic": "SFPNOP",
+        "opcode": 143,
+        "unsupported": false,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "SFPCAST",
+        "opcode": 144,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPCONFIG",
+        "opcode": 145,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "config_dest",
+          "imm16_math",
+          "instr_mod1"
+        ]
+      },
+      {
+        "mnemonic": "SFPSWAP",
+        "opcode": 146,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPLOADMACRO",
+        "opcode": 147,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "dest_reg_addr",
+          "instr_mod0",
+          "lreg_ind",
+          "sfpu_addr_mode"
+        ]
+      },
+      {
+        "mnemonic": "SFPSHFT2",
+        "opcode": 148,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPLUTFP32",
+        "opcode": 149,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPLE",
+        "opcode": 150,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPGT",
+        "opcode": 151,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      },
+      {
+        "mnemonic": "SFPMUL24",
+        "opcode": 152,
+        "unsupported": false,
+        "arg_count": 5,
+        "arg_fields": [
+          "instr_mod1",
+          "lreg_dest",
+          "lreg_src_a",
+          "lreg_src_b",
+          "lreg_src_c"
+        ]
+      },
+      {
+        "mnemonic": "SFPARECIP",
+        "opcode": 153,
+        "unsupported": false,
+        "arg_count": 4,
+        "arg_fields": [
+          "imm12_math",
+          "instr_mod1",
+          "lreg_c",
+          "lreg_dest"
+        ]
+      }
+    ],
+    "Sync": [
+      {
+        "mnemonic": "ATINCGET",
+        "opcode": 97,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "ATINCGETPTR",
+        "opcode": 98,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "ATSWAP",
+        "opcode": 99,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "ATCAS",
+        "opcode": 100,
+        "unsupported": true,
+        "arg_count": 0,
+        "arg_fields": []
+      },
+      {
+        "mnemonic": "ATGETM",
+        "opcode": 160,
+        "unsupported": false,
+        "arg_count": 1,
+        "arg_fields": [
+          "mutex_index"
+        ]
+      },
+      {
+        "mnemonic": "ATRELM",
+        "opcode": 161,
+        "unsupported": false,
+        "arg_count": 1,
+        "arg_fields": [
+          "mutex_index"
+        ]
+      },
+      {
+        "mnemonic": "STALLWAIT",
+        "opcode": 162,
+        "unsupported": false,
+        "arg_count": 2,
+        "arg_fields": [
+          "stall_res",
+          "wait_res"
+        ]
+      },
+      {
+        "mnemonic": "SEMINIT",
+        "opcode": 163,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "init_value",
+          "max_value",
+          "sem_sel"
+        ]
+      },
+      {
+        "mnemonic": "SEMPOST",
+        "opcode": 164,
+        "unsupported": false,
+        "arg_count": 1,
+        "arg_fields": [
+          "sem_sel"
+        ]
+      },
+      {
+        "mnemonic": "SEMGET",
+        "opcode": 165,
+        "unsupported": false,
+        "arg_count": 1,
+        "arg_fields": [
+          "sem_sel"
+        ]
+      },
+      {
+        "mnemonic": "SEMWAIT",
+        "opcode": 166,
+        "unsupported": false,
+        "arg_count": 3,
+        "arg_fields": [
+          "sem_sel",
+          "stall_res",
+          "wait_sem_cond"
+        ]
+      }
+    ],
+    "UNPACK": [
+      {
+        "mnemonic": "UNPACR",
+        "opcode": 66,
+        "unsupported": false,
+        "arg_count": 13,
+        "arg_fields": [
+          "addr_cnt_context_id",
+          "addr_mode",
+          "auto_inc_context_id",
+          "cfg_context_cnt_inc",
+          "cfg_context_id",
+          "last",
+          "ovrd_thread_id",
+          "row_search",
+          "search_cache_flush",
+          "set_dat_valid",
+          "srcb_bcast",
+          "unpack_block_selection",
+          "zero_write2"
+        ]
+      },
+      {
+        "mnemonic": "UNPACR_NOP",
+        "opcode": 67,
+        "unsupported": false,
+        "arg_count": 9,
+        "arg_fields": [
+          "bank_clr_ctrl",
+          "clr_to1_fmt_ctrl",
+          "msg_clr_cnt",
+          "set_dvalid",
+          "src_clr_val_ctrl",
+          "stall_clr_cntrl",
+          "stream_id",
+          "unpack_pop",
+          "unpacker_select"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "noc": {
+    "instances": 2,
+    "link_width_bits": 64,
+    "max_packet_bytes": 16384,
+    "cmd_bufs_per_tile_per_noc": 4,
+    "transaction_ids": 16,
+    "overlay_streams_per_tensix_tile": 64,
+    "overlay_streams_per_eth_tile": 32,
+    "address_fields": [
+      "targ_addr_lo",
+      "targ_addr_mid",
+      "targ_addr_hi",
+      "ret_addr_lo",
+      "ret_addr_mid",
+      "ret_addr_hi",
+      "packet_tag",
+      "ctrl",
+      "at_len_be",
+      "at_data"
+    ],
+    "command_buffer_field_layout": {
+      "targ_addr_lo": "bits [31:0] of source/target address within destination tile",
+      "targ_addr_mid": "bits [63:32] of source/target address",
+      "targ_addr_hi": "low 12 bits = destination NOC coord (x|y<<6); higher bits used for multicast end coord",
+      "ret_addr_lo": "bits [31:0] of return/response address",
+      "ret_addr_mid": "bits [63:32] of return address",
+      "ret_addr_hi": "low 12 bits = source/local NOC coord; multicast start coord in higher bits",
+      "packet_tag": "encodes transaction id in bits [13:10]; only that field is honored in ttsim",
+      "ctrl": "bit 0 atomic, bit 1 write(else read), bit 2 byte-enable wr, bit 3 inline wr, bit 4 nonposted, bit 5 multicast, bit 6 VC_LINKED, bit 7 VC_STATIC, bit 8 path-reserve (req for multicast), bit 9 mem_rd_drop_ack, bits [12:10] reserved, bits [15:13] STATIC_VC, bit 17 BRCST_SRC_INCLUDE",
+      "at_len_be": "payload length in bytes for reads/writes; for atomics encodes opcode (e.g. 0x107C = NOC_AT_WRAP(31) | NOC_AT_INS_INCR_GET)",
+      "at_data": "atomic increment / inline write data"
+    },
+    "address_translation_summary": "BH widens NOC physical addressing: targ/ret addresses are full 64-bit values formed from _lo|_mid, and the destination NOC coord lives in a dedicated _hi register (src/tile.cpp:874-890). On WH the coord is packed into the high 28 bits of targ/ret_addr (src/tile.cpp:880-882, 888-889). Inside a tile, an incoming address < TENSIX_SRAM_SIZE/ETH_SRAM_SIZE hits L1 directly; >= those thresholds it falls through to tile_mmio_rd32/wr32 which decodes NOC_REGS_BASE, RISCV_DEBUG_REGS_BASE, NOC_OVERLAY_BASE, TENSIX_CFG_BASE, TENSIX_PC_BUF_BASE, ETH_TXQ_BASE, ETH_RXQ_BASE, ETH_CTRL_REGS_BASE, etc. (src/tile.cpp:1658-1946, 2004-2121). DRAM coords route to g_dram[tile_id].p_mem with no per-tile MMIO (src/tile.cpp:2006-2008, 2049-2051). PCIE coord (tile_type=='P') routes to libttsim_pci_dma_mem_{rd,wr}_bytes after stripping a NOC->host window base of 1<<60 (src/tile.cpp:1993-2002, 2039-2041, 2115-2117).",
+    "virtual_coord_remap_summary": "remap_virtual_coordinate (src/tile.cpp:507-582) translates 'logical' coords (used by SW that wants stable IDs) into physical mesh coords specific to the NOC instance. On BH: rows y<=1 pass through unchanged. Tensix rows y in [2,11] also pass through (harvesting not modeled). Logical Ethernet tiles live at y==25, x in [20,31] and remap to physical y=1, x in {1..7,10..16} chosen by tile parity. Logical DRAM at x in {17,18}, y in [12,23] remap to physical x in {0,9} with a per-y switch table. Logical PCIE at (19,24) goes to (2,0). NOC1 on WH adds a mirror inversion (coord = (9|11<<6) - coord) but on BH no NOC1 mirroring is implemented yet (src/tile.cpp:537-540 vs 542-581). The remap is applied to all three coords (src, dst, dst_start for multicast) before coord_to_tile dispatch (src/tile.cpp:899-901).",
+    "outstanding_transaction_tracking": [
+      "niu_mst_atomic_resp_received[noc_instance] (sim.h:552, incremented on nonposted atomic completion, tile.cpp:982)",
+      "niu_mst_wr_ack_received[noc_instance] (sim.h:554, incremented on nonposted write completion, tile.cpp:832/950/1013/1029)",
+      "niu_mst_rd_resp_received[noc_instance] (sim.h:555, incremented on read completion, tile.cpp:842/1057)",
+      "niu_mst_posted_atomic_sent[noc_instance] (sim.h:557, incremented on posted atomic, tile.cpp:984)",
+      "niu_mst_nonposted_wr_req_sent[noc_instance] (sim.h:558, tile.cpp:957/1014/1030)",
+      "niu_mst_posted_wr_req_sent[noc_instance] (sim.h:559, tile.cpp:962/1016/1032)",
+      "niu_mst_reqs_outstanding[noc_instance][txn_id] (sim.h:560, 16-deep; incremented per outstanding multicast/nonposted write, decremented per response, tile.cpp:952/960)"
+    ],
+    "noc_cmd_lifecycle_in_simulator": [
+      "Producer (a RISC-V core or HOST via TLB) writes NOC_REGS_NOC_TARG_ADDR_{LO,MID,HI}, NOC_RET_ADDR_{LO,MID,HI}, NOC_PACKET_TAG, NOC_CTRL, NOC_AT_LEN_BE, NOC_AT_DATA via noc_regs_wr32 (src/tile.cpp:1063-1182).",
+      "Producer issues by writing 1 to NOC_REGS_NOC_CMD_CTRL[cmd_buf] which calls noc_cmd_ctrl<tile_type> (src/tile.cpp:1160-1166).",
+      "noc_cmd_ctrl reconstructs 64-bit targ/ret addresses, peels off src/dst coords from _hi (BH) or upper bits of _addr (WH), calls remap_virtual_coordinate, then coord_to_tile to identify destination kind ('T','E','D','P') (src/tile.cpp:874-904).",
+      "Branches by NOC_CTRL bits to multicast (bit 5), atomic (bit 0), inline-write (bit 3), write (bit 1), or read (default) and performs synchronous tile_rd_bytes/tile_wr_bytes on the destination (src/tile.cpp:906-1058).",
+      "Updates niu_mst_* counters in lieu of modeling actual hop latency; reads return data the same cycle (no router or queue modeled)."
+    ],
+    "overlay_stream_state_fields": [
+      "overlay_stream_remote_src[stream]",
+      "overlay_stream_remote_dest_buf_start[stream]",
+      "overlay_stream_remote_dest_buf_size[stream]",
+      "overlay_stream_remote_dest_buf_space_available[stream]"
+    ],
+    "overlay_stream_purpose": "DMA-engine-like state machines that move data through the NOC without per-packet CPU involvement. ttsim models only the four state-tracking registers above (sim.h:561-564, 626-629); writes via NOC_OVERLAY_BASE (NOC_OVERLAY_BASE..+0x3FFFF, src/tile.cpp:1691-1692, 1773-1775) update the per-stream block at offset stream*0x1000 (tile.cpp:1186-1226). The actual streaming engine (kernel DMA, multi-tile pipelines) is not simulated; only register accesses to keep tt-metal happy.",
+    "source_refs": [
+      "src/config.h:71-80",
+      "src/sim.h:528-565 (TensixTile NOC fields)",
+      "src/sim.h:602-629 (EthTile NOC + overlay fields)",
+      "src/tile.cpp:507-582 (remap_virtual_coordinate)",
+      "src/tile.cpp:585-762 (noc_regs_rd32)",
+      "src/tile.cpp:767-1060 (noc_cmd_ctrl: the actual packet engine)",
+      "src/tile.cpp:1063-1182 (noc_regs_wr32)",
+      "src/tile.cpp:1184-1226 (noc_overlay_rd32/wr32)"
+    ]
+  },
+  "dram": {
+    "channels": 8,
+    "channel_size_gb": 4,
+    "total_gb": 32,
+    "noc_endpoints_per_channel": 3,
+    "physical_coords": {
+      "channel_0": ["(0,0)", "(0,1)", "(0,11)"],
+      "channel_1": ["(0,2)", "(0,3)", "(0,10)"],
+      "channel_2": ["(0,4)", "(0,8)", "(0,9)"],
+      "channel_3": ["(0,5)", "(0,6)", "(0,7)"],
+      "channel_4": ["(9,0)", "(9,1)", "(9,11)"],
+      "channel_5": ["(9,2)", "(9,3)", "(9,10)"],
+      "channel_6": ["(9,4)", "(9,8)", "(9,9)"],
+      "channel_7": ["(9,5)", "(9,6)", "(9,7)"]
+    },
+    "access_path_summary": "A NOC packet targeting tile_type=='D' bypasses any MMIO decode: tile_rd_bytes / tile_wr_bytes (src/tile.cpp:2004-2051) verifies addr+size <= DRAM_CHANNEL_SIZE (4GB) then memcpy's directly into/out of g_dram[chan].p_mem, an anonymous 4GB mmap with MADV_HUGEPAGE allocated in ttsim_init (src/sim.cpp:57-65). BH alignment rule for DRAM reads is that src and dst addresses must agree in their low 6 bits (one NOC cacheline, 64B, src/tile.cpp:1042-1044) versus WH's 32B alignment (src/tile.cpp:1045-1047). The 3-coords-per-channel pattern is hardwired in coord_to_tile (src/tile.cpp:185-216); ttsim treats them as aliases for the same backing memory.",
+    "wh_vs_bh_deltas": "WH had 6 DRAM 'tiles' that each expose 2 channels (12 logical channels of 2GB = 12GB, src/config.h:12,33). BH has 8 physical channels of 4GB each = 32GB and addresses every channel by 3 NOC entry points instead of 2.",
+    "source_refs": [
+      "src/config.h:48,69",
+      "src/sim.h:658-660,679",
+      "src/sim.cpp:57-65",
+      "src/tile.cpp:185-216",
+      "src/tile.cpp:2004-2051"
+    ]
+  },
+  "sram": {
+    "per_t_tile_kb": 1536,
+    "per_e_tile_kb": 512,
+    "per_core_local_kb": {
+      "BRISC": 8,
+      "NCRISC": 8,
+      "TRISC": 4,
+      "ERISC": 8
+    },
+    "sharing_model": "Inside a T-tile, the 1.5MB L1 SRAM is one flat byte array (TensixTile::sram[TENSIX_SRAM_SIZE], src/sim.h:516). All five RV32 cores see it at addresses [0, 1536KB) via the regular load/store path (riscv_impl.h:514-520, 558-564). The Tensix engine reads/writes the same bytes during unpack/pack and DMA. Any incoming NOC packet whose addr is < TENSIX_SRAM_SIZE writes directly to that array (tile.cpp:2024-2027, 2102-2105). Each RV32 core additionally owns a private rv32_local_ram[riscv_id] (sized 8K for BRISC/NCRISC/ERISC and 4K for TRISCs, src/config.h:64-67) mapped at RISCV_LOCAL_MEM_BASE (riscv_impl.h:67-82). The local mem is *not* L1: it's per-core fast scratchpad that other cores cannot directly read via the load/store path; remote cores can however reach it via NOC inline-write/MMIO read (tile.cpp:990-1009, 1049-1051).",
+    "source_refs": [
+      "src/config.h:63-68",
+      "src/sim.h:516-521,593-594",
+      "src/riscv_impl.h:63-95,496-520"
+    ]
+  },
+  "ethernet": {
+    "tx_rx_queues_per_tile": 3,
+    "tx_header_table_entries": 10,
+    "key_state_fields": [
+      "eth_txq_control",
+      "eth_txq_cmd",
+      "eth_txq_status",
+      "eth_txq_transfer_start_addr",
+      "eth_txq_transfer_size_bytes",
+      "eth_txq_dest_addr",
+      "eth_txq_remote_reg_data",
+      "eth_txq_txpkt_cfg_sel_sw (BH)",
+      "eth_txq_txpkt_cfg_sel_hw (BH)",
+      "eth_txpkt_cfg_mac_da_lo[10] (BH)",
+      "eth_txpkt_cfg_mac_da_hi[10] (BH)",
+      "eth_mac_rx_routing (BH)",
+      "eth_mac_rx_addr_routing (BH)",
+      "eth_rxq_control",
+      "ierisc_reset_pc",
+      "subordinate_ierisc_reset_pc (BH only)"
+    ],
+    "mac_routing_summary": "An E-tile owns three transmit queues and three receive queues (vs WH's two). Each TXQ has start_addr/size/dest_addr/remote_reg_data registers programmed via ETH_TXQ_BASE/MMIO (src/tile.cpp:1390-1459). Outgoing packet headers come from a 10-entry TX header table (eth_txpkt_cfg_mac_da_{lo,hi}, src/tile.cpp:1462-1478, sim.h:645-646); each TXQ selects which header to use via eth_txq_txpkt_cfg_sel_{sw,hw} (sim.h:643-644). Entry 0 is initialized to broadcast (0xFFFF_FFFFFFFF) and entry 1 to a multicast address (src/tile.cpp:81-85). RX-side, eth_mac_rx_routing/eth_mac_rx_addr_routing live in ETH_CTRL_REGS_BASE and select how an incoming MAC steered to a queue (src/tile.cpp:1507-1543, sim.h:647-648). Most of the actual packet plumbing is *not* simulated yet -- writing cmd=2 (start transfer) or cmd=4 (remote reg) into eth_txq_cmd currently fires TTSIM_ERROR(UnimplementedFunctionality) (src/tile.cpp:1417, 1425) -- but the register state is shadowed so that bring-up firmware can run.",
+    "erisc_vs_ierisc": "Each BH E-tile has 2 ERISC RV32 cores (RV32_CORES_PER_E_TILE=2, src/config.h:61). ttsim labels the first as 'IERISC' (idle erisc / active manager) and the second as 'subordinate IERISC'. The reset PC for each lives in distinct registers: ierisc_reset_pc and subordinate_ierisc_reset_pc (sim.h:651-655, src/tile.cpp:1902-1903). The reset/launch flow is asymmetric: the first erisc is brought up by writing 0x800 to SOFT_RESET_0 and is taken out of reset only if ierisc_reset_pc is nonzero -- 0 is treated as a guard saying 'BH base FW not loaded yet'. The second erisc takes its PC unconditionally from subordinate_ierisc_reset_pc when SOFT_RESET_0 bit 0x1000 is cleared (src/tile.cpp:1870-1888). WH had only one ERISC and used an IRAM image loaded by writing to ETH_CTRL_REGS_ERISC_IRAM_LOAD (src/tile.cpp:1523-1528, sim.h:596-600); BH dropped the IRAM mover and runs erisc directly out of the 512K SRAM (src/tile.cpp:65-91).",
+    "wh_vs_bh_deltas": "BH has 3 TX/RX queues vs WH's 2 (config.h:46,79). BH adds a programmable 10-entry TX header table; WH stored a single dest_mac per queue in eth_txq_dest_mac_addr_{hi,lo} (sim.h:639-640). BH adds MAC RX routing/addr_routing registers (sim.h:647-648). BH has 2 ERISCs vs 1 in WH (config.h:25,61). BH eth SRAM doubled from 256K to 512K (config.h:32,68). BH local mem doubled from 4K to 8K (config.h:31,67).",
+    "source_refs": [
+      "src/config.h:46,49,61,67-68,79-80",
+      "src/sim.h:591-656",
+      "src/tile.cpp:43-94",
+      "src/tile.cpp:1374-1543",
+      "src/tile.cpp:1829-1946"
+    ]
+  },
+  "host_interface": {
+    "summary": "The PCIE tile sits at NOC coord (2,0) (src/tile.cpp:217-218, src/libttsim.cpp:60-79). Host->chip traffic goes through one of three BARs: BAR0 (512MB) carries TLB-translated MMIO into individual tiles; BAR4 (32GB) carries large 4GB windows (typically one per DRAM channel) using 8 dedicated TLB indices 202..209; BAR2 is reserved (src/libttsim.cpp:11-23, 95-154). Chip->host traffic is the inverse: any NOC transaction whose destination resolves to tile_type=='P' (PCIE coord) has its address remapped from the NOC-side window [1<<60, (1<<60)+(1<<58)) into a host physical address and forwarded through the registered DMA callbacks libttsim_pci_dma_mem_{rd,wr}_bytes (src/tile.cpp:1993-2002, 2039-2041, 2115-2117).",
+    "entry_points": [
+      "libttsim_pci_dma_mem_rd_bytes (src/libttsim.cpp:271-274, src/sim.h:686)",
+      "libttsim_pci_dma_mem_wr_bytes (src/libttsim.cpp:276-279, src/sim.h:687)",
+      "libttsim_syscall (src/libttsim.cpp:458-470, src/sim.h:688)",
+      "libttsim_pci_mem_rd_bytes (src/libttsim.cpp:156-199)",
+      "libttsim_pci_mem_wr_bytes (src/libttsim.cpp:213-269)",
+      "libttsim_pci_config_rd32 (src/libttsim.cpp:81-86)",
+      "libttsim_set_pci_dma_mem_callbacks (src/libttsim.cpp:51-58)",
+      "libttsim_tile_rd_bytes / libttsim_tile_wr_bytes (deprecated, src/libttsim.cpp:308-345)"
+    ],
+    "tlb_translation": "BAR0 region 0x00000000..0x193FFFFF is broken into 210 windows of 2 MiB each (src/libttsim.cpp:120-132). Each window is described by 3 consecutive 32-bit cfg words at BAR0 offset 0x1FC00000+12*i: tlb_cfg0 carries the low 32 bits of physical address, tlb_cfg1 bits [10:0] carry high addr bits and bits [22:11] carry the NOC coord, tlb_cfg2 is reserved. tlb_translate returns (coord, addr) and calls remap_virtual_coordinate(0, coord) before tile_rd_bytes / tile_wr_bytes (src/libttsim.cpp:131-135). BAR4 uses tlb_translate_bar4 with 8 4GB sub-windows (TLB indices 202..209).",
+    "source_refs": [
+      "src/libttsim.cpp:51-58,60-93,119-269,271-279,458-470",
+      "src/tile.cpp:1993-2002,2039-2041,2115-2117"
+    ]
+  },
+  "memory_hierarchy_levels": [
+    {
+      "level": "Core local mem",
+      "size_per": "BRISC/NCRISC/ERISC 8 KB; TRISC 4 KB",
+      "scope": "single RISC-V core",
+      "notes": "Mapped at RISCV_LOCAL_MEM_BASE per core; not visible to other cores via load/store but reachable from other tiles via NOC inline-write / MMIO read (src/riscv_impl.h:67-82, src/tile.cpp:990-1051)."
+    },
+    {
+      "level": "T-tile L1 SRAM",
+      "size_per": "1536 KB",
+      "scope": "5 RV32 cores + 1 Tensix engine on the same tile",
+      "notes": "Shared byte array TensixTile::sram (src/sim.h:516); the primary L1 for compute. Tensix unpack/pack and all RISC-V LD/ST below 1.5 MB hit this."
+    },
+    {
+      "level": "E-tile L1 SRAM",
+      "size_per": "512 KB",
+      "scope": "2 ERISC cores on the same E-tile",
+      "notes": "EthTile::sram (src/sim.h:592); also holds base-firmware jump tables (src/tile.cpp:65-74) and mailboxes (src/tile.cpp:2070-2092)."
+    },
+    {
+      "level": "Remote tile L1 (via NOC)",
+      "size_per": "Up to 1536 KB per T-tile / 512 KB per E-tile",
+      "scope": "Any T-tile or E-tile reachable on the chip",
+      "notes": "Accessed by writing NOC command buffer (targ/ret addr + ctrl) and triggering NOC_CMD_CTRL. ttsim resolves the destination synchronously via tile_rd_bytes / tile_wr_bytes (src/tile.cpp:767-1060)."
+    },
+    {
+      "level": "DRAM",
+      "size_per": "4 GB per channel x 8 channels = 32 GB",
+      "scope": "Chip-wide; any tile can reach via NOC",
+      "notes": "Backed by 8 separate mmap regions in g_dram[].p_mem (src/sim.cpp:57-65). 64-byte alignment required between src and dst on DRAM reads (src/tile.cpp:1042-1044)."
+    },
+    {
+      "level": "Host DRAM (via PCIE DMA)",
+      "size_per": "Host-defined",
+      "scope": "Off-chip; reached through PCIE tile",
+      "notes": "NOC packets targeting (2,0) with addr in [1<<60, +1<<58) are forwarded to libttsim_pci_dma_mem_{rd,wr}_bytes callbacks (src/tile.cpp:1993-2002, 2039-2041, 2115-2117)."
+    }
+  ],
+  "open_questions": [
+    "BH NOC1 coordinate inversion is not implemented (src/tile.cpp:537-540 only fires for WH; BH currently relies on multicast wrap-around logic at tile.cpp:922-930 to compensate). The exact NOC1 remap policy is unclear from the ttsim code.",
+    "Real NOC packet hop latency, virtual channels (CMD_STATIC_VC, RESP_STATIC_VC, VC_LINKED) and credit return are not simulated -- ttsim performs every NOC op as a synchronous memcpy and just bumps niu_mst_* counters. Therefore deadlock / congestion / two-NOC routing-direction reasoning is functional-only.",
+    "Overlay stream behavior is shadow-only: the four remote_src / dest_buf_{start,size,space_available} regs respond to MMIO but no actual streaming engine consumes them. Whether real BH overlay streams operate on NOC0, NOC1, or either is not encoded.",
+    "ETH TX/RX queue command dispatch (eth_txq_cmd values 2 and 4) currently fires TTSIM_ERROR(UnimplementedFunctionality) (src/tile.cpp:1417, 1425). So inter-chip Ethernet traffic is not actually delivered between two ttsim instances even though all the registers are wired up.",
+    "Why DRAM exposes 3 NOC coords per channel on BH (versus 2 on WH) is not stated in source -- likely sub-channels or for bandwidth balancing, but ttsim aliases all three to one buffer.",
+    "PCIE tile address translation assumes outbound iATU is configured as passthrough; ttsim hardcodes WINDOW_BASE = 1<<60 / WINDOW_SIZE = 1<<58 (src/tile.cpp:1993-1998) without supporting reconfiguration.",
+    "noc_packet_tag only honors bits [13:10] (transaction id); other fields exist on silicon but raise UnimplementedFunctionality on write (src/tile.cpp:1117).",
+    "Harvesting (disabled rows/columns) is not modeled (src/tile.cpp:547); virtual coords always pass through unchanged for the Tensix grid.",
+    "NIU config registers (niu_cfg_0, router_cfg_0, router_cfg_2) are shadowed but have no behavioral effect; we don't know if any field would change packet routing semantics in this code path."
+  ]
+}

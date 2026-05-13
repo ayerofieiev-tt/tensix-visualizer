@@ -1,0 +1,175 @@
+{
+  "chip": "Blackhole",
+  "tt_version": 1,
+  "tile_counts": {
+    "tensix": 140,
+    "ethernet": 14,
+    "dram": 8,
+    "pcie": 1
+  },
+  "tiles": [
+    {
+      "kind": "tensix",
+      "label": "T-tile",
+      "purpose": "Compute tile: pairs a Tensix matrix/vector engine with 5 RV32 'baby RISC' cores (BRISC, NCRISC, TRISC0/1/2) and 1.5MB of L1 SRAM. Source/destination buffer for FPU/SFPU operations; primary work-doing tile in the chip.",
+      "count": 140,
+      "sram_kb": 1536,
+      "rv32_cores": 5,
+      "rv64_cores": 0,
+      "tensix_engines": 1,
+      "rv32_roles": ["BRISC", "TRISC0", "TRISC1", "TRISC2", "NCRISC"],
+      "local_mem_kb": {
+        "brisc": 8,
+        "ncrisc": 8,
+        "trisc": 4
+      },
+      "source_refs": [
+        "src/config.h:47-79",
+        "src/sim.h:505-589",
+        "src/tile.cpp:13-41"
+      ]
+    },
+    {
+      "kind": "ethernet",
+      "label": "E-tile",
+      "purpose": "Off-chip and chip-to-chip Ethernet interface. Hosts 2 ERISC RV32 cores and 512KB SRAM; manages 3 TX/RX queues with a 10-entry TX header table. Used to glue multi-chip systems together and (on Metal) to run small base/dispatch firmware.",
+      "count": 14,
+      "sram_kb": 512,
+      "rv32_cores": 2,
+      "tx_rx_queues": 3,
+      "tx_header_table_entries": 10,
+      "local_mem_kb": 8,
+      "source_refs": [
+        "src/config.h:49,61,67-68,79-80",
+        "src/sim.h:591-656",
+        "src/tile.cpp:43-94"
+      ]
+    },
+    {
+      "kind": "dram",
+      "label": "DRAM channel",
+      "purpose": "External GDDR memory channel exposed as a NOC-addressable tile. Each channel is backed in simulation by an anonymous mmap'd buffer; appears at three distinct (x,y) NOC coordinates so the NOC can choose access points (e.g. for bandwidth balancing).",
+      "count": 8,
+      "capacity_gb": 4,
+      "noc_endpoints_per_channel": 3,
+      "source_refs": [
+        "src/config.h:48,69",
+        "src/sim.cpp:57-65",
+        "src/tile.cpp:185-216"
+      ]
+    },
+    {
+      "kind": "pcie",
+      "label": "PCIE tile",
+      "purpose": "Host-facing PCI Express interface. The simulator wires it at NOC coord (2,0); a second PCIE tile location is sketched but commented out. From inside the chip, a NOC write into a high virtual window translates to a host-side DMA call.",
+      "count": 1,
+      "noc_coord_xy": [2, 0],
+      "source_refs": [
+        "src/tile.cpp:217-220",
+        "src/tile.cpp:574-576",
+        "src/tile.cpp:1993-1998",
+        "src/tile.cpp:2039-2041"
+      ]
+    }
+  ],
+  "tile_grid": {
+    "shape_xy": [17, 12],
+    "description": "Coordinates are 6-bit X and 6-bit Y packed as `x | (y<<6)`. On BH the Tensix grid covers x in {1..7, 10..16} and y in {2..11} (10 rows of 14 columns = 140 T-tiles). E-tiles sit on y=1. DRAM endpoints occupy x=0 and x=9. The PCIE tile sits at (2,0).",
+    "tensix_x_columns": [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16],
+    "tensix_y_rows": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "ethernet_y_row": 1,
+    "dram_x_columns": [0, 9],
+    "pcie_coord_xy": [2, 0],
+    "source_refs": [
+      "src/tile.cpp:96-148",
+      "src/tile.cpp:151-288",
+      "src/tile.cpp:542-581"
+    ]
+  },
+  "noc_summary": {
+    "instances": 2,
+    "link_width_bits": 64,
+    "max_packet_bytes": 16384,
+    "cmd_bufs_per_noc": 4,
+    "txn_ids": 16,
+    "tensix_overlay_streams_per_tile": 64,
+    "eth_overlay_streams_per_tile": 32,
+    "source_refs": ["src/config.h:71-77"]
+  },
+  "memory_summary": {
+    "total_dram_gb": 32,
+    "dram_channels": 8,
+    "dram_channel_size_bytes": 4294967296,
+    "per_tensix_sram_kb": 1536,
+    "per_etile_sram_kb": 512,
+    "total_tensix_sram_mb": 210,
+    "total_eth_sram_mb": 7,
+    "source_refs": ["src/config.h:48,63,68-69"]
+  },
+  "pci_interface": {
+    "vendor_id": "0x1E52",
+    "device_id": "0xB140",
+    "bars": [
+      {
+        "name": "BAR0",
+        "base": "0x100000000",
+        "size_mb": 512,
+        "purpose": "Main MMIO window. Offsets 0x00000000..0x193FFFFF are TLB-translated host-to-NOC accesses (2MiB windows, 210*3 TLB cfg words at 0x1FC00000)."
+      },
+      {
+        "name": "BAR2",
+        "base": "0x120000000",
+        "size_mb": 1,
+        "purpose": "Reserved/secondary MMIO. Not implemented in simulator (TTSIM_ERROR UnimplementedFunctionality on access)."
+      },
+      {
+        "name": "BAR4",
+        "base": "0x800000000",
+        "size_gb": 32,
+        "purpose": "Large 32GiB window. Each 4GiB sub-window uses one of 8 dedicated TLBs (indices 202..209) to map an entire 4GiB into a tile-local address."
+      }
+    ],
+    "tlb_cfg_array_words": 630,
+    "tlb_window_bytes": 2097152,
+    "dma_path": "NOC writes/reads to virtual window [1<<60, (1<<60)+(1<<58)) at the PCIE tile are forwarded as host DMA via libttsim_pci_dma_mem_{rd,wr}_bytes callbacks.",
+    "source_refs": [
+      "src/libttsim.cpp:11-23",
+      "src/libttsim.cpp:60-93",
+      "src/libttsim.cpp:119-154",
+      "src/libttsim.cpp:156-269",
+      "src/tile.cpp:1993-2002"
+    ]
+  },
+  "boot_flow": [
+    "Host loads libttsim.so and calls libttsim_init() (src/libttsim.cpp:35-43), which invokes ttsim_init() (src/sim.cpp:50-66).",
+    "ttsim_init() loops over all 140 T-tiles calling t_tile_init() (src/tile.cpp:13-41): each Tensix engine, the 5 RV32 cores, and SOFT_RESET_0 are initialized to their reset values; all 5 RV32 cores start in reset.",
+    "ttsim_init() loops over all 14 E-tiles calling e_tile_init() (src/tile.cpp:43-94): SOFT_RESET_0 is set to 0x1800 (both ERISCs held in reset), the BH 'base FW' jump table is stubbed with no-op return instructions, MAC routing/queue/TX-pkt config registers take their reset values, and ierisc_reset_pc is set to 0 (used as a guard).",
+    "ttsim_init() mmaps an anonymous 4GiB region per DRAM channel (8 total = 32GiB) with MADV_HUGEPAGE (src/sim.cpp:57-65).",
+    "Host calls libttsim_set_pci_dma_mem_callbacks() to register host-memory DMA hooks so that NOC->PCIE traffic can reach host DRAM (src/libttsim.cpp:51-58, 271-279).",
+    "Host configures BAR0 TLBs (write to BAR0 + 0x1FC00000..0x1FC009D4, 4 bytes per word, 210 entries x 3 words) (src/libttsim.cpp:238-244) so MMIO addresses map to (NOC coord, address) pairs.",
+    "Host writes to RISCV_DEBUG_REGS_SOFT_RESET_0 of each T-tile through BAR0 to lift individual RV32 cores out of reset. The simulator picks a reset PC per core: BRISC=0; TRISC0/1/2 use trisc[0-2]_reset_pc when trisc_reset_pc_override bit is set, else fall back to 0x6000/0xA000/0xE000; NCRISC uses ncrisc_reset_pc (src/tile.cpp:416-453).",
+    "Host clocks the simulator with libttsim_clock(n) (src/libttsim.cpp:347-399), which round-robins all active RV32 cores in T-tiles, Tensix instruction pipes, and the active ERISCs in E-tiles for n virtual cycles."
+  ],
+  "global_resources": {
+    "global_arrays": [
+      "g_t_tiles[NUM_T_TILES] (src/sim.cpp:7, src/sim.h:677)",
+      "g_e_tiles[NUM_E_TILES] (src/sim.cpp:8, src/sim.h:678)",
+      "g_dram[NUM_DRAM_CHANNELS] (src/sim.cpp:9, src/sim.h:679)"
+    ],
+    "global_clock": "uint64_t g_clock (src/sim.cpp:13). Incremented once per simulator step inside libttsim_clock(); 'heartbeat' prints MHz every 10M cycles.",
+    "rv32_active_mask": "uint64_t g_rv32_cores_active tracks per-ERISC core activation across the chip (1 bit per ERISC), separate from per-T-tile rv32_cores_active masks (src/sim.cpp:14)."
+  },
+  "clock_domains": {
+    "modeled": "The simulator exposes a single virtual clock (g_clock). There is no separate clock domain modeling for ARC/PCIE/AICLK/MEM/etc. in the ttsim source.",
+    "open_question": "Real BH silicon has independent AICLK, AXICLK, ARCCLK, DRAM clocks. ttsim collapses all of these to a single step counter."
+  },
+  "open_questions": [
+    "The simulator does not represent an ARC (system controller) tile for Blackhole. In WH coord_to_tile() returns ('A', 0) for (0,10), but no equivalent entry exists in TT_VERSION==1 (src/tile.cpp:151-221). What handles power/clock/thermal management on the BH chip is not modeled here.",
+    "A second PCIE tile location (coord 11,0) is sketched in comments but not enabled (src/tile.cpp:219-220). The real BH die may expose 2 PCIE controllers; ttsim implements only PCIE 0.",
+    "DRAM is modeled as a flat 4GiB buffer per channel but each channel exposes 3 separate NOC coordinates (src/tile.cpp:185-216). Whether those represent 3 sub-channels, 3 access ports for bandwidth, or a redundancy mechanism is not documented inside ttsim.",
+    "Harvesting (disabled rows/columns to improve yield) is not modeled: 'no translation applied, at least not until we support harvesting' (src/tile.cpp:547).",
+    "Real boot/bring-up involves ARC firmware loading and a security/attestation flow. ttsim skips this entirely: cores are held in reset by t_tile_init/e_tile_init defaults and the host pokes SOFT_RESET_0 via BAR0 to start them.",
+    "Authoritative tile (x,y) coordinates come from tt_metal/soc_descriptors/blackhole_140_arch.yaml, which is not bundled in this repo. The coordinates above were derived from tile_to_coord() and coord_to_tile() in src/tile.cpp; cross-checking against the YAML is recommended.",
+    "BH chicken_bits field per RV32 (src/sim.h:160) is declared but its chip-wide meaning is out of scope for the chip-level overview."
+  ]
+}
